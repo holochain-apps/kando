@@ -20,6 +20,7 @@ import type { ProfilesStore } from '@holochain-open-dev/profiles';
 import { UngroupedName, type BoardState } from '../board';
 import type { WeaveClient } from '@theweave/api';
 import type { KanDoCloneManagerStore } from './cloneManager';
+import { withDefaultNotifications } from "../notificationSettings";
 
 // @ts-ignore
 export const USING_FEEDBACK :boolean | undefined = window.__USING_FEEDBACK || (import.meta as any).env.VITE_USING_FEEDBACK
@@ -58,6 +59,15 @@ export enum NotificationType {
     Medium= "medium",
     High="high"
 } 
+
+export const DEFAULT_NOTIFICATIONS: {[key: string]: NotificationType} = {
+    assignedMe: NotificationType.High,
+    moveMy: NotificationType.High,
+    commentMy: NotificationType.High,
+    updateMy: NotificationType.Medium,
+    addBoard: NotificationType.Low,
+    addCard: NotificationType.Low,
+}
 
 
 export interface UIProps {
@@ -99,14 +109,7 @@ export class KanDoStore {
             showFeedback: USING_FEEDBACK,
             tips: new HoloHashMap,
             latestComment: {},
-            notifications: {
-                assignedToMe:NotificationType.High,
-                moveMy:NotificationType.High,
-                commentMy:NotificationType.High,
-                updateMy:NotificationType.Medium,
-                addBoard:NotificationType.Low,
-                addCard:NotificationType.Low,
-            }
+            notifications: {...DEFAULT_NOTIFICATIONS}
         })
         for (let i = 0; i < localStorage.length; i+=1){
             const key = localStorage.key(i)
@@ -121,8 +124,8 @@ export class KanDoStore {
                     this.setLatestComment(decodeHashFromBase64(boardHashB64),cardId, parseInt(timestampStr))
                     break;
                 case "notifications":
-                    const notifications:NotificationOptions = JSON.parse(localStorage.getItem(key))
-                    this.setUIprops({notifications})
+                    const saved = JSON.parse(localStorage.getItem(key))
+                    this.setUIprops({notifications: withDefaultNotifications(DEFAULT_NOTIFICATIONS, saved)})
                     break;
             }
         }
