@@ -59,6 +59,6 @@
     "npm": ">=7.0.0"
   },
   "overrides": {
-    "@holochain/client": "^0.21.1"
+    "@holochain/client": "^0.21.2"
   }
 }
