@@ -33,7 +33,11 @@ describe('searchBoards', () => {
       ['c1', 'Roadmap: Other'],
     ]);
     expect(hits[0].wal.hrl).toEqual([dna, h]);
-    expect(hits[1].matches).toBeUndefined();
+    expect(hits[0].matches).toEqual([
+      { label: 'Board', snippet: { before: '', match: 'Road', after: 'map' } },
+    ]);
+    expect(hits[1].matches!.map((m) => m.label)).toEqual(['Title']);
+    expect(hits[2].matches!.map((m) => m.label)).toEqual(['Column']);
     expect(hits[3].matches).toEqual([
       { label: 'Description', snippet: { before: 'the ', match: 'road', after: ' ahead' } },
     ]);
@@ -50,6 +54,13 @@ describe('searchBoards', () => {
       ['Comment', 'plan'],
     ]);
     expect(hit.matchCount).toBe(4);
+  });
+
+  it('counts the title with the other matches', () => {
+    const c = card('c1', 'Fish tank', 'feed the fish', { comments: { a: { text: 'fish!' } } });
+    const [hit] = searchBoards([[new Uint8Array([9]), board('B', { cards: [c] })]], 'fish', { limit: 5, maxMatchesPerHit: 1 }, dna, icons);
+    expect(hit.matches!.map((m) => [m.label, m.snippet.match])).toEqual([['Title', 'Fish']]);
+    expect(hit.matchCount).toBe(3);
   });
 
   it('marks cut text with an ellipsis', () => {

@@ -37,8 +37,9 @@ type Found = { hit: SearchHit; rank: number; order: number };
 /**
  * The boards, cards and columns that match `query`, as Moss search hits, best
  * first: boards, cards and columns whose name matches, then cards whose
- * description, comments or checklists match. A card hit holds the places in
- * its text where the query occurs. Its WAL points at the card, so Moss opens
+ * description, comments or checklists match. Every hit holds the places in
+ * its text where the query occurs, the name or title first, so the match
+ * count covers every occurrence. Its WAL points at the card, so Moss opens
  * the card itself and the matches need no `openContext`.
  */
 export function searchBoards(
@@ -63,11 +64,14 @@ export function searchBoards(
   for (const [hash, state] of boards) {
     if (!state) continue;
     const hrl: [DnaHash, EntryHash] = [dnaHash, hash];
-    if (state.name.toLowerCase().includes(q)) {
-      add({ hrl }, { name: state.name, icon_src: icons.board }, 0);
+    const boardMatches = matchesIn(state.name, q, 'Board');
+    if (boardMatches.length) {
+      add({ hrl }, { name: state.name, icon_src: icons.board }, 0, boardMatches);
     }
     for (const card of state.cards) {
+      const titleMatches = matchesIn(card.props.title, q, 'Title');
       const matches = [
+        ...titleMatches,
         ...matchesIn(card.props.description, q, 'Description'),
         ...Object.values(card.comments ?? {}).flatMap((c) => matchesIn(c.text, q, 'Comment')),
         ...Object.values(card.checklists ?? {}).flatMap((cl) => [
@@ -75,8 +79,8 @@ export function searchBoards(
           ...cl.items.flatMap((item) => matchesIn(item.text, q, 'Checklist')),
         ]),
       ];
-      const inTitle = card.props.title.toLowerCase().includes(q);
-      if (!inTitle && matches.length === 0) continue;
+      const inTitle = titleMatches.length > 0;
+      if (matches.length === 0) continue;
       add(
         { hrl, context: card.id },
         { name: `${state.name}: ${card.props.title}`, icon_src: icons.card },
@@ -85,11 +89,14 @@ export function searchBoards(
       );
     }
     for (const group of state.groups) {
-      if (group.id !== UNGROUPED_ID && group.name.toLowerCase().includes(q)) {
+      if (group.id === UNGROUPED_ID) continue;
+      const columnMatches = matchesIn(group.name, q, 'Column');
+      if (columnMatches.length) {
         add(
           { hrl, context: columnContext(group.id) },
           { name: `${state.name}: ${group.name}`, icon_src: icons.column },
           2,
+          columnMatches,
         );
       }
     }
