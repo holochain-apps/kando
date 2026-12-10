@@ -138,6 +138,18 @@ export class BoardList {
             return {board,latestState, tip: tip ? tip.entryHash: undefined}}))
     })
         
+    /** The latest state of every active board, from the boards this list keeps loaded. */
+    async activeBoards(): Promise<Array<[EntryHash, BoardState]>> {
+        const hashes = await toPromise(this.activeBoardHashes)
+        const found = await toPromise(sliceAndJoin(this.boardData2, hashes, {errors: "filter_out"}))
+        return Array.from(found.entries()).map(([hash, data]) => [hash, data.latestState])
+    }
+
+    /** The latest state of one board, from the boards this list keeps loaded. */
+    async boardState(documentHash: EntryHash): Promise<BoardState> {
+        return (await toPromise(this.boardData2.get(documentHash))).latestState
+    }
+
     constructor(public profilesStore: ProfilesStore, public dnaHash:DnaHash, public synStore: SynStore, public weaveClient : WeaveClient, public notifications: Readable<{[key: string]: NotificationType}>) {
     
         // documentsByTag keys are typed as unknown by the syn store; they are EntryHashes
