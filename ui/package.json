@@ -7,24 +7,25 @@
     "build": "vite build",
     "build-check": "npm run check && vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
-    "package": "rm -f dist.zip && npm run build && cd dist && bestzip ../dist.zip *"
+    "package": "rm -f dist.zip && npm run build && cd dist && bestzip ../dist.zip *",
+    "test": "vitest run"
   },
   "dependencies": {
     "@holochain-open-dev/elements": "^0.701.0",
     "@holochain-open-dev/profiles": "^0.702.0",
     "@holochain-open-dev/stores": "^0.701.0",
     "@holochain-open-dev/utils": "^0.701.0",
-    "@holochain-syn/core": "^0.701.1",
-    "@holochain/client": "^0.21.1",
+    "@holochain-syn/core": "^0.701.2",
+    "@holochain/client": "^0.21.2",
     "@mdi/js": "^7.1.96",
     "@msgpack/msgpack": "^3.0.0-beta2",
     "@shoelace-style/shoelace": "^2.19",
-    "@square/svelte-store": "^1.0.18",
+    "@square/svelte-store": "^1.0.20",
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/plugin-opener": "^2.2.7",
     "@tauri-apps/plugin-os": "^2.2.1",
-    "@theweave/api": "^0.7.0-rc.5",
-    "@theweave/elements": "^0.7.0-rc.1",
+    "@theweave/api": "^0.7.0-rc.6",
+    "@theweave/elements": "^0.7.0-rc.2",
     "@ts-stack/markdown": "^1.5.0",
     "@types/javascript-time-ago": "^2.0.3",
     "emoji-picker-element": "1.18.3",
@@ -48,7 +49,8 @@
     "tslib": "^2.4.1",
     "typescript": "^5.9.3",
     "vite": "^4.0.4",
-    "vite-plugin-wasm": "^3.5.0"
+    "vite-plugin-wasm": "^3.5.0",
+    "vitest": "^0.28.4"
   },
   "type": "module"
 }

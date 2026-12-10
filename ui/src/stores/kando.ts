@@ -12,6 +12,7 @@ import {
 } from '@holochain/client';
 import { SynStore,  SynClient} from '@holochain-syn/core';
 import { BoardList } from '../boardList';
+import { setMainBoardSource } from '../boardSource';
 import TimeAgo from "javascript-time-ago"
 import en from 'javascript-time-ago/locale/en'
 import type { Uuid } from "../board";
@@ -130,6 +131,8 @@ export class KanDoStore {
             }
         }
         this.boardList = new BoardList(this.profilesStore, this.dnaHash, this.synStore, this.weaveClient, derived(this.uiProps, props=>props.notifications))
+        // Search and asset info in this window read the base cell's boards from this list
+        if (this.roleName === ROLE_NAME) setMainBoardSource(this.boardList)
         this.boardList.activeBoard.subscribe((board)=>{
             if (this.unsub) {
                 this.unsub()
