@@ -78,4 +78,39 @@ describe('searchBoards', () => {
     expect(hits[0].matches).toBeUndefined();
     expect(hits[0].matchCount).toBeUndefined();
   });
+
+  it('sorts hits by their last change and cuts the oldest ones', () => {
+    const at = (time: number) => ({ comments: { a: { text: 'x', timestamp: time } } });
+    const cards = [card('c1', 'zz old', '', at(1000)), card('c2', 'zz none'), card('c3', 'T', 'zz', at(3000)), card('c4', 'zz', '', at(2000))];
+    const boards: any = [[new Uint8Array([9]), board('B', { cards })]];
+    const all = searchBoards(boards, 'zz', options, dna, icons);
+    expect(all.map((h) => [h.wal.context, h.lastModified])).toEqual([
+      ['c3', 3000],
+      ['c4', 2000],
+      ['c1', 1000],
+      ['c2', undefined],
+    ]);
+    expect(all[3]).not.toHaveProperty('lastModified');
+    expect(searchBoards(boards, 'zz', { ...options, limit: 1 }, dna, icons).map((h) => h.wal.context)).toEqual(['c3']);
+  });
+
+  it('gives comment and checklist matches their own time', () => {
+    const c = card('c1', 'plan', '', {
+      comments: { a: { text: 'plan', timestamp: 5000 } },
+      checklists: { k: { title: 'plan', items: [{ text: 'plan', checked: false }], timestamp: 6000 } },
+    });
+    const [hit] = searchBoards([[new Uint8Array([9]), board('B', { cards: [c] })]], 'plan', options, dna, icons);
+    expect(hit.matches!.map((m) => [m.label, m.timestamp])).toEqual([
+      ['Title', undefined],
+      ['Comment', 5000],
+      ['Checklist', 6000],
+      ['Checklist', 6000],
+    ]);
+    expect(hit.lastModified).toBe(6000);
+  });
+
+  it('passes on when the board was made', () => {
+    const [hit] = searchBoards([[new Uint8Array([9]), board('Plans'), 7000]], 'plans', options, dna, icons);
+    expect(hit.lastModified).toBe(7000);
+  });
 });

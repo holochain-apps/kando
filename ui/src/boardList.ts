@@ -6,6 +6,7 @@ import type { ProfilesStore } from "@holochain-open-dev/profiles";
 import { cloneDeep } from "lodash";
 import { Board, feedItems, type BoardState, deltaToFeedString, feedItemShouldNotify, MAX_FEED_ITEMS, getDeltaCardData } from "./board";
 import { hashEqual } from "./utils/util";
+import { withCreatedAt, type ActiveBoard } from "./boardSource";
 import type { WAL, WeaveClient } from "@theweave/api";
 import { NotificationType, SeenType } from "./stores/kando";
 
@@ -139,10 +140,10 @@ export class BoardList {
     })
         
     /** The latest state of every active board, from the boards this list keeps loaded. */
-    async activeBoards(): Promise<Array<[EntryHash, BoardState]>> {
+    async activeBoards(): Promise<ActiveBoard[]> {
         const hashes = await toPromise(this.activeBoardHashes)
         const found = await toPromise(sliceAndJoin(this.boardData2, hashes, {errors: "filter_out"}))
-        return Array.from(found.entries()).map(([hash, data]) => [hash, data.latestState])
+        return withCreatedAt(this.synStore, Array.from(found.entries()).map(([hash, data]) => [hash, data.latestState]))
     }
 
     /** The latest state of one board, from the boards this list keeps loaded. */

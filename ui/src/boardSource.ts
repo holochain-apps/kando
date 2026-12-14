@@ -1,8 +1,11 @@
-import { type AppClient, type EntryHash, LazyHoloHashMap } from '@holochain/client';
+import { type AppClient, type EntryHash, HoloHashMap, LazyHoloHashMap } from '@holochain/client';
 import { type AsyncReadable, alwaysSubscribed, asyncDerived, pipe, sliceAndJoin, toPromise } from '@holochain-open-dev/stores';
 import { SynClient, SynStore } from '@holochain-syn/core';
 import type { BoardState } from './board';
 import { BoardType } from './boardList';
+
+/** A board's document hash, its latest state, and when it was made, in milliseconds. */
+export type ActiveBoard = [hash: EntryHash, state: BoardState, createdAt?: number];
 
 /**
  * Where search and getAssetInfo read board states. Both run once per search
@@ -11,12 +14,44 @@ import { BoardType } from './boardList';
  */
 export interface BoardSource {
   /** The latest state of every active board. */
-  activeBoards(): Promise<Array<[EntryHash, BoardState]>>;
+  activeBoards(): Promise<ActiveBoard[]>;
   /** The latest state of one board. */
   boardState(documentHash: EntryHash): Promise<BoardState>;
 }
 
 const ZOME_NAME = 'syn';
+
+const createdTimes = new WeakMap<SynStore, HoloHashMap<EntryHash, number>>();
+
+/**
+ * Adds to each board when its document was made. One zome call per board, the
+ * first time only. A board whose record does not load keeps its place without
+ * a time: docStore.record is not used because it retries for seconds.
+ */
+export function withCreatedAt(
+  synStore: SynStore,
+  boards: Array<[EntryHash, BoardState]>,
+): Promise<ActiveBoard[]> {
+  let times = createdTimes.get(synStore);
+  if (!times) {
+    times = new HoloHashMap();
+    createdTimes.set(synStore, times);
+  }
+  return Promise.all(
+    boards.map(async ([hash, state]): Promise<ActiveBoard> => {
+      if (!times.has(hash)) {
+        try {
+          const record = await synStore.client.getDocument(hash);
+          // EntryRecord converts the action's timestamp to milliseconds.
+          if (record) times.set(hash, record.action.header.timestamp);
+        } catch (e) {
+          console.warn('Could not read when a board was made', e);
+        }
+      }
+      return [hash, state, times.get(hash)];
+    }),
+  );
+}
 
 /** The source of the main view in this window, for the base cell. */
 let mainSource: BoardSource | undefined;
@@ -48,7 +83,7 @@ function ownSource(appletClient: AppClient, roleName: string): BoardSource {
     async activeBoards() {
       const hashes = await toPromise(activeHashes);
       const found = await toPromise(sliceAndJoin(states, hashes, { errors: 'filter_out' }));
-      return Array.from(found.entries());
+      return withCreatedAt(synStore, Array.from(found.entries()));
     },
     boardState: (documentHash) => toPromise(states.get(documentHash)),
   };
