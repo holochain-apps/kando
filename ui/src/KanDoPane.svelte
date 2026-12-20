@@ -34,8 +34,10 @@
   import { exportBoard } from "./export";
   import { Marked, Renderer } from "@ts-stack/markdown";
   import hljs from "highlight.js";
-  import AttachmentsList from "./AttachmentsList.svelte";
-  import AttachmentsDialog from "./AttachmentsDialog.svelte";
+  import { weaveUrlFromWal, weaveUrlToWAL } from "@theweave/api";
+  import "@theweave/elements/dist/elements/wal-strip.js";
+  import "@theweave/elements/dist/elements/wal-to-pocket.js";
+  import { setProps } from "./utils/util";
   import type { isWeaveContext, WAL } from "@theweave/api";
   import { columnContext } from "./walContext";
   import DisableForOs from "./DisableForOs.svelte";
@@ -532,29 +534,18 @@
     return true;
   };
 
-  let attachmentsDialog: AttachmentsDialog;
-
-  const removeAttachment = (props: BoardProps, idx: number) => {
-    let newProps = cloneDeep(props);
-    newProps.attachments.splice(idx, 1);
+  /** The board's assets, as the wal-strip changed them. */
+  const setBoardLinks = (props: BoardProps, wals: WAL[]) => {
+    const newProps = cloneDeep(props);
+    newProps.attachments = wals.map((w) => weaveUrlFromWal(w));
     activeBoard.requestChanges([{ type: "set-props", props: newProps }]);
   };
 
-  const walToPocket = () => {
-    const attachment: WAL = {
-      hrl: [store.dnaHash, activeBoard.hash],
-      context: "",
-    };
-    store.weaveClient?.assets.assetToPocket(attachment);
-  };
-
-  const columnToPocket = (columnId: Uuid) => {
-    const attachment: WAL = {
-      hrl: [store.dnaHash, activeBoard.hash],
-      context: columnContext(columnId),
-    };
-    store.weaveClient?.assets.assetToPocket(attachment);
-  };
+  $: boardWal = { hrl: [store.dnaHash, activeBoard.hash], context: "" } as WAL;
+  const columnWal = (columnId: Uuid): WAL => ({
+    hrl: [store.dnaHash, activeBoard.hash],
+    context: columnContext(columnId),
+  });
 
   // Open the whole board (used by the board-name link in the single-column
   // asset view). We open the applet's main view in the group context (passing
@@ -687,40 +678,17 @@
         </sl-dropdown>
 
         {#if store.weaveClient}
-          <AttachmentsDialog {activeBoard} bind:this={attachmentsDialog}
-          ></AttachmentsDialog>
-          {#if $state.boundTo.length > 0}
-            <div style="margin-left:10px;display:flex; align-items: center">
-              <span style="margin-right: 5px;">Bound To:</span>
-              <AttachmentsList
-                allowDelete={false}
-                attachments={$state.boundTo}
-              />
-            </div>
-          {/if}
-          <div style="margin-left:10px; margin-top:2px;display:flex">
-            <button
-              title="Add Board to Pocket"
-              class="attachment-button"
-              style="margin-right:10px"
-              on:click={() => walToPocket()}
-            >
-              <SvgIcon icon="addToPocket" size="20px" />
-            </button>
-            <button
-              title="Manage Board Attachments"
-              class="attachment-button"
-              style="margin-right:10px"
-              on:click={() => attachmentsDialog.open(undefined)}
-            >
-              <SvgIcon icon="link" size="20px" />
-            </button>
-            {#if $state.props.attachments}
-              <AttachmentsList
-                attachments={$state.props.attachments}
-                allowDelete={false}
-              />
-            {/if}
+          <div class="board-links">
+            <wal-to-pocket use:setProps={{ weaveClient: store.weaveClient, wal: boardWal }}
+              size="small" label="Add board to Pocket"></wal-to-pocket>
+            <wal-strip use:setProps={{
+                weaveClient: store.weaveClient,
+                wals: ($state.props.attachments ?? []).map(weaveUrlToWAL),
+                boundTo: ($state.boundTo ?? []).map(weaveUrlToWAL),
+                maxVisible: 3,
+              }}
+              editable place="board" add-at="start"
+              on:wals-change={(e) => setBoardLinks($state.props, e.detail.wals)}></wal-strip>
           </div>
         {/if}
       {/if}
@@ -950,13 +918,8 @@
                 {/if}
               </div>
               {#if store.weaveClient && columnId !== UngroupedId}
-                <button
-                  title="Add Column to Pocket"
-                  class="attachment-button"
-                  on:click={() => columnToPocket(columnId)}
-                >
-                  <SvgIcon icon="addToPocket" size="16px" />
-                </button>
+                <wal-to-pocket use:setProps={{ weaveClient: store.weaveClient, wal: columnWal(columnId) }}
+                  size="small" label="Add column to Pocket"></wal-to-pocket>
               {/if}
             </div>
             {/if}
@@ -1716,6 +1679,13 @@
 
   .comment-count {
     margin-right: 10px;
+  }
+  .board-links {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
   }
   .attachments-count {
     margin-left: 10px;

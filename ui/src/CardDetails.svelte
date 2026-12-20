@@ -17,9 +17,10 @@
   import SvgIcon from "./SvgIcon.svelte";
   import ClickEdit from './ClickEdit.svelte';
   import ChecklistEditor from './ChecklistEditor.svelte';
-  import AttachmentsList from './AttachmentsList.svelte';
-  import AttachmentsDialog from "./AttachmentsDialog.svelte"
-  import type { WAL } from '@theweave/api';
+  import { weaveUrlFromWal, weaveUrlToWAL, type WAL } from '@theweave/api';
+  import '@theweave/elements/dist/elements/wal-strip.js';
+  import '@theweave/elements/dist/elements/wal-to-pocket.js';
+  import { setProps } from './utils/util';
 
   
   const { getStore } :any = getContext("store");
@@ -276,22 +277,14 @@
 
   let editDescriptionElement
 
-  let attachmentsDialog : AttachmentsDialog
-
-  const removeAttachment = (idx: number) => {
-    props.attachments.splice(idx,1)
+  /** The card's assets, as the wal-strip changed them. */
+  const setLinks = (wals: WAL[]) => {
+    props.attachments = wals.map((w) => weaveUrlFromWal(w))
     handleSave(props)
   }
 
-  const walToPocket = () => {
-    const attachment: WAL = { hrl: [store.dnaHash, $activeBoard.hash], context: cardId }
-    store.weaveClient?.assets.assetToPocket(attachment)
-  }
+  $: cardWal = { hrl: [store.dnaHash, $activeBoard.hash], context: cardId } as WAL
 </script>
-
-{#if store.weaveClient}
-  <AttachmentsDialog activeBoard={$activeBoard} bind:this={attachmentsDialog}></AttachmentsDialog>
-{/if}
 
 <div class='card-editor' class:inline>
   <div class={`card-wrapper ${showControls ? "card-wrapper-drawer" : "card-wrapper-standalone"}`}>
@@ -322,9 +315,8 @@
           <div class="card-controls">
             
             {#if store.weaveClient}
-              <div class="details-button pocket-button" title="Add this card to pocket" on:click={()=>walToPocket()}>
-                <SvgIcon icon=addToPocket size="25px"/>
-              </div>
+              <wal-to-pocket class="pocket-button" use:setProps={{ weaveClient: store.weaveClient, wal: cardWal }}
+                size="small" label="Add card to Pocket"></wal-to-pocket>
             {/if}
             {#if handleDelete}
               <div class="details-button delete-button" title="Delete this card" on:click={()=>handleDelete(cardId)}>
@@ -444,16 +436,10 @@
     </div>
     {/if}
     {#if store.weaveClient}
-      <div style="display:flex; flex-wrap:wrap; align-items: center; margin-bottom:10px;">
-        <div style="margin-left:10px; margin-right:10px;">
-          <button title="Manage Card Attachments" class="attachment-button" on:click={()=>attachmentsDialog.open(card)} >          
-            <SvgIcon icon="link" size="16px"/>
-          </button>
-        </div>
-        {#if props.attachments}
-          <AttachmentsList attachments={props.attachments}
-            on:remove-attachment={(e)=>removeAttachment(e.detail)}/>
-        {/if}
+      <div class="card-links">
+        <wal-strip use:setProps={{ weaveClient: store.weaveClient, wals: (props.attachments ?? []).map(weaveUrlToWAL) }}
+          editable wide size="small" place="card"
+          on:wals-change={(e) => setLinks(e.detail.wals)}></wal-strip>
       </div>
     {/if}
 
@@ -597,6 +583,9 @@
 
   .card-wrapper-standalone {
     height:  100vh;
+  }
+  .card-links {
+    margin: 0 10px 10px;
   }
   .card-editor.inline .card-wrapper {
     height: auto;
@@ -779,6 +768,25 @@
     z-index: 10;
     right: 15px;
     display: flex;
+  }
+
+  /* The pocket element's button, styled like the card's other buttons. */
+  .card-controls wal-to-pocket {
+    margin-left: 10px;
+    --wal-to-pocket-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    /* As big as the other buttons, with the icon filling more of it: its drawing has margins. */
+    --size: 30px;
+    --icon-scale: 0.8;
+    transform: scale(1);
+    transition: all .25s ease;
+  }
+  .card-controls wal-to-pocket:hover {
+    transform: scale(1.25);
+  }
+  .card-controls wal-to-pocket::part(button) {
+    border-radius: 5px;
+    border: 1px solid rgba(35, 32, 74, 0.1);
+    background: #FFFFFF;
   }
 
   .card-controls .details-button {

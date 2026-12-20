@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-weave-no-theme>
   <head>
     <meta charset="UTF-8" />
 
@@ -10,7 +10,32 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
     <link rel="manifest" href="/site.webmanifest">
-    
+    <!-- KanDo does not follow the Moss theme. data-weave-no-theme tells Moss so;
+         this rule does the same for Moss versions that predate it. -->
+    <style>
+      :root {
+        --weave-color-app-bg: initial !important;
+        --weave-color-surface: initial !important;
+        --weave-color-surface-raised: initial !important;
+        --weave-color-surface-sunken: initial !important;
+        --weave-color-surface-hover: initial !important;
+        --weave-color-text: initial !important;
+        --weave-color-text-muted: initial !important;
+        --weave-color-text-subtle: initial !important;
+        --weave-color-text-on-accent: initial !important;
+        --weave-color-border: initial !important;
+        --weave-color-border-strong: initial !important;
+        --weave-color-button-bg: initial !important;
+        --weave-color-button-bg-hover: initial !important;
+        --weave-color-accent: initial !important;
+        --weave-color-accent-subtle: initial !important;
+        --weave-color-success: initial !important;
+        --weave-color-warning: initial !important;
+        --weave-color-danger: initial !important;
+        --weave-color-overlay: initial !important;
+        --weave-color-shadow: initial !important;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>
