@@ -6,6 +6,12 @@
   import SvgIcon from "./SvgIcon.svelte";
   import ExternalLink from './ExternalLink.svelte';
   import { toolId } from "./focusSource";
+  import { isWeaveContext } from "@theweave/api";
+  import { USING_FEEDBACK } from "./stores/kando";
+  import type { KanDoCloneManagerStore } from "./stores/cloneManager";
+  import AboutDialog from "./AboutDialog.svelte";
+  import SettingsDialog from "./SettingsDialog.svelte";
+  import CloneManagerShareDialog from "./CloneManagerShareDialog.svelte";
   
   const { getStore } :any = getContext("store");
   let store: KanDoStore = getStore();
@@ -20,6 +26,26 @@
     else store.setUIprops({ showFocus: !$uiProps.showFocus });
   };
 
+  const { getStore: getCloneManagerStore }: any = getContext("cloneManagerStore");
+  const cloneManagerStore: KanDoCloneManagerStore = getCloneManagerStore();
+  $: activeCell = cloneManagerStore.activeCellInfoNormalized;
+
+  let aboutDialog
+  let settingsDialog
+  let shareDialog
+
+  // In Moss the share button names the group, but only when there is more than one network to tell apart.
+  let groupName: string | undefined
+  let cellCount = 1
+  if (weave) {
+    //@ts-ignore  a group's view always has an appletHash
+    weave.appletInfo(weave.renderInfo.appletHash)
+      .then((info) => weave.groupProfile(info!.groupsHashes[0]))
+      .then((profile) => (groupName = profile?.name));
+    cloneManagerStore.list().then((cells) => (cellCount = cells.length));
+  }
+  $: activeName = $activeCell?.networkSeed ? $activeCell.displayName : groupName;
+
   $: uiProps = store.uiProps
   $: activeHash = store.boardList.activeBoardHash;
 </script>
@@ -33,19 +59,36 @@
         <div class="nav-button open" on:click={()=>{store.setUIprops({showMenu:true})}}  title="Show Board Menu"><SvgIcon size="20px" icon="faBars" color="#fff" /></div>
       {/if}
     {/if}
-  </div>
-  <div class="items"><Search></Search></div>
-  <div class="items">
     <div class="nav-button focus-button" class:on={$uiProps.showFocus} title="My focus: cards assigned to you, or made by you and assigned to no one, in Active and Next columns"
       on:click={openFocus}>
       <SvgIcon color="#fff" icon="faBullseye" size=20px />
     </div>
-    <Folk></Folk>
+  </div>
+  <div class="items"><Search></Search></div>
+  <div class="items">
+    {#if isWeaveContext()}
+      <div class="tool-button share" title="Share this network" on:click={()=>shareDialog.open()}>
+        {#if cellCount > 1 && activeName}<span>{activeName}</span>{/if}
+        <SvgIcon icon="faShare" size="18px" color="#fff"/>
+      </div>
+    {/if}
+    {#if USING_FEEDBACK}
+      <sl-button size="small" pill on:click={()=>store.setUIprops({showFeedback:!$uiProps.showFeedback})}>My Feedback Items</sl-button>
+    {/if}
     <ExternalLink href="https://github.com/holochain-apps/kando/issues" title="Report a problem in our GitHub repo">
-      <div class="nav-button"><SvgIcon color="#fff" icon="faBug" size=20px /></div>
+      <div class="tool-button"><SvgIcon color="#fff" icon="faBug" size=20px /></div>
     </ExternalLink>
+    <div class="tool-button" title="About KanDo!" on:click={()=>aboutDialog.open()}><SvgIcon icon="info" size="20px" color="#fff"/></div>
+    <div class="tool-button" title="Settings" on:click={()=>settingsDialog.open()}><SvgIcon icon="faCog" size="20px" color="#fff"/></div>
+    <Folk></Folk>
   </div>
 </div>
+
+<AboutDialog bind:this={aboutDialog} />
+<SettingsDialog bind:this={settingsDialog} />
+{#if isWeaveContext()}
+  <CloneManagerShareDialog bind:this={shareDialog} cell={$activeCell} name={activeName}/>
+{/if}
 
 <style>
   .board-name {
@@ -83,6 +126,7 @@
   }
 
   .focus-button {
+    margin-left: 10px;
     display: flex;
     padding: 8px;
     border-radius: 50%;
@@ -91,7 +135,25 @@
   .focus-button.on {
     background-color: rgba(255, 255, 255, 0.25);
   }
+  .tool-button {
+    display: flex;
+    padding: 8px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .tool-button:hover {
+    background-color: rgba(255, 255, 255, 0.15);
+  }
+  .share {
+    align-items: center;
+    gap: 8px;
+    font-weight: bold;
+  }
+  .share:has(span) {
+    border-radius: 10px;
+  }
   .items {
+    margin-right: 6px;
     display: flex;
     flex: 0 0 auto;
     align-items: center;
