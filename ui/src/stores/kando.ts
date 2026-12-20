@@ -21,7 +21,8 @@ import type { ProfilesStore } from '@holochain-open-dev/profiles';
 import { UngroupedName, type BoardState } from '../board';
 import type { WeaveClient } from '@theweave/api';
 import type { KanDoCloneManagerStore } from './cloneManager';
-import { withDefaultNotifications } from "../notificationSettings";
+import { loadLevels, saveLevels } from "../notificationSettings";
+import type { Level, NotificationLevels } from "../notifications";
 
 // @ts-ignore
 export const USING_FEEDBACK :boolean | undefined = window.__USING_FEEDBACK || (import.meta as any).env.VITE_USING_FEEDBACK
@@ -36,41 +37,6 @@ export enum SeenType {
     Comment="c",
 }
 
-export type NotificationOption = {
-    id: string,
-    name: string,
-}
-export const NotificationOptions = [
-    {id: 'addCard', name:'Adding new cards'},
-    {id: 'assignedMe', name:'Card assigned to me'},
-    {id: 'assignedAny', name:'Card assigned to anyone'},
-    {id: 'moveMy', name:'Moving my cards'},
-    {id: 'moveAny', name:'Moving any card'},
-    {id: 'commentMy', name:'Comments on my cards'},
-    {id: 'commentAny', name:'Comments on any card'},
-    {id: 'updateMy', name:'Updates to my cards'},
-    {id: 'updateAny', name:'Updates to any card'},
-
-    {id: 'addBoard', name:'Adding boards'},
-    {id: 'updateBoard', name:'Changing board settings'},
-]
-export enum NotificationType {
-    None=  "",
-    Low= "low",
-    Medium= "medium",
-    High="high"
-} 
-
-export const DEFAULT_NOTIFICATIONS: {[key: string]: NotificationType} = {
-    assignedMe: NotificationType.High,
-    moveMy: NotificationType.High,
-    commentMy: NotificationType.High,
-    updateMy: NotificationType.Medium,
-    addBoard: NotificationType.Low,
-    addCard: NotificationType.Low,
-}
-
-
 export interface UIProps {
     showArchived: {[key: string]: boolean},
     showMenu: boolean,
@@ -79,7 +45,8 @@ export interface UIProps {
     showFocus: boolean,
     tips: HoloHashMap<EntryHash,EntryHash>,
     latestComment: {[key: string]: Timestamp}
-    notifications: {[key: string]: NotificationType}
+    /** The person's notification level for each event, see notifications.ts. */
+    notifications: NotificationLevels
     showArchivedBoards: boolean
   }
 
@@ -117,7 +84,7 @@ export class KanDoStore {
             showFocus: false,
             tips: new HoloHashMap,
             latestComment: {},
-            notifications: {...DEFAULT_NOTIFICATIONS}
+            notifications: loadLevels(localStorage)
         })
         for (let i = 0; i < localStorage.length; i+=1){
             const key = localStorage.key(i)
@@ -130,10 +97,6 @@ export class KanDoStore {
                 case SeenType.Comment:
                     const timestampStr = localStorage.getItem(key)
                     this.setLatestComment(decodeHashFromBase64(boardHashB64),cardId, parseInt(timestampStr))
-                    break;
-                case "notifications":
-                    const saved = JSON.parse(localStorage.getItem(key))
-                    this.setUIprops({notifications: withDefaultNotifications(DEFAULT_NOTIFICATIONS, saved)})
                     break;
             }
         }
@@ -157,13 +120,14 @@ export class KanDoStore {
 
     }
 
-    setNotifications(name:string, value: NotificationType) {
-        const notifications = get(this.uiProps).notifications
+    /** Sets the level of one event, by its key in notifications.ts. */
+    setNotificationLevel(key: string, level: Level) {
+        this.setNotificationLevels({...get(this.uiProps).notifications, [key]: level})
+    }
 
-        notifications[name] = value
-
-        this.setUIprops({notifications})
-        localStorage.setItem("notifications", JSON.stringify(notifications))
+    setNotificationLevels(levels: NotificationLevels) {
+        this.setUIprops({notifications: levels})
+        saveLevels(localStorage, levels)
     }
 
     updateSeenTip(boardHash: EntryHash, tip:EntryHash) {

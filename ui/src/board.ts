@@ -5,7 +5,6 @@ import { type AgentPubKey, type EntryHash, type EntryHashB64, encodeHashToBase64
 import { BoardType } from "./boardList";
 import { cloneDeep } from "lodash";
 import type { WALUrl } from "./utils/util";
-import { NotificationType } from "./stores/kando";
 import { isWeaveContext } from "@theweave/api";
 import type { ColumnStatus } from "./columnStatus";
 
@@ -475,72 +474,6 @@ export interface BoardState {
 
   }
 
-  export const feedItemShouldNotify = (me: AgentPubKeyB64, state: BoardState, feedItem: FeedItem, notifications:{[key: string]: NotificationType}): NotificationType => {
-    const delta = feedItem.content.delta
-    const context = feedItem.content.context
-    let feedText = ""
-    switch (delta.type) {
-      case "create": 
-        return notifications['addBoard']
-      case "set-status": 
-      case "set-state":
-      case "set-name":
-      case "set-props":
-      case "add-group":
-      case "set-groups":
-      case "set-group-order":
-      case "set-label-defs":
-      case "set-category-defs":
-        return notifications['updateBoard']
-      case "add-card":
-        return notifications['addCard']
-      case "update-card-group":{
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['moveMy']
-            else
-              return notifications['moveAny']
-          }
-        }
-        break;
-      case "add-card-checklist": 
-      case "update-card-checklist":
-      case "add-checklist-item":
-      case "delete-checklist-item":
-      case "set-checklist-item-state":
-      case "convert-checklist-item":
-      case "delete-card-checklist":
-      case "update-card-props": {
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['updateMy']
-            else
-              return notifications['updateAny']
-          }
-        }
-        break;
-      case "set-card-agents":
-        if (delta.agents.includes(me))
-          return notifications['assignedMe']
-        else
-          return notifications['assignedAny']
-        break;
-      case "update-card-comment":{
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['commentMy']
-            else
-              return notifications['commentAny']
-          }
-        }
-        break;
-    }
-    return NotificationType.None
-  }
-
   export const deltaToFeedString = (state: BoardState, content: FeedContent):string => {
     const delta = content.delta
     const context = content.context
@@ -842,9 +775,13 @@ export interface BoardState {
         case "update-card-group":{
           const [card,i] = _getCard(state, delta.id)
           if (card) {
+            // The column the card leaves, so notifications can tell a change of status from a
+            // move between two columns of the same status. Left out when not found: Automerge
+            // refuses undefined.
+            const from = Object.keys(state.grouping ?? {}).find(g => state.grouping[g].includes(delta.id))
             _removeCardFromGroups(state, delta.id)
             _addCardToGroup(state, delta.group, delta.id, delta.index < 0 ? 0 : delta.index)
-            feedContext = {card: card.props.title}
+            feedContext = from !== undefined ? {card: card.props.title, from} : {card: card.props.title}
           }}
           break;
         case "update-card-props":
@@ -857,8 +794,10 @@ export interface BoardState {
         case "set-card-agents": {
           const [card,i] = _getCard(state, delta.id)
           if (card) {
+            // The assignees before, so notifications can tell who was added and who removed.
+            const before = Array.from(card.props.agents ?? [])
             state.cards[i].props.agents = delta.agents;
-            feedContext = {card: card.props.title}
+            feedContext = {card: card.props.title, before}
           }
           }
           break;

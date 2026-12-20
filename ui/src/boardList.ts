@@ -4,11 +4,21 @@ import {toPromise, type AsyncReadable, pipe, joinAsync, asyncDerived, sliceAndJo
 import { SynStore, WorkspaceStore } from "@holochain-syn/core";
 import type { ProfilesStore } from "@holochain-open-dev/profiles";
 import { cloneDeep } from "lodash";
-import { Board, feedItems, type BoardState, deltaToFeedString, feedItemShouldNotify, MAX_FEED_ITEMS, getDeltaCardData } from "./board";
+import { Board, feedItems, type BoardState, deltaToFeedString, MAX_FEED_ITEMS } from "./board";
+import { buildNotifications } from "./notifications";
 import { hashEqual } from "./utils/util";
 import { withCreatedAt, watchComplete, type ActiveBoard } from "./boardSource";
 import type { WAL, WeaveClient } from "@theweave/api";
-import { NotificationType, SeenType } from "./stores/kando";
+import { SeenType } from "./stores/kando";
+import type { NotificationLevels } from "./notifications";
+import { loadBoardMode } from "./notificationSettings";
+
+/**
+ * How many handled feed items to remember, newest first, across all boards.
+ * Each board's feed keeps MAX_FEED_ITEMS, so this allows for many boards: an
+ * item that is forgotten while still in its board's feed would notify again.
+ */
+const MAX_NOTIFIED_ITEMS = 100 * MAX_FEED_ITEMS
 
 export enum BoardType {
     active = "active",
@@ -48,8 +58,8 @@ export class BoardList {
         if (this.lastNotifiedCount != entries.length) {
             entries = entries.sort(([_ka,a],[_kb,b])=>b-a)
             
-            if (entries.length > MAX_FEED_ITEMS) {
-                for (let i = MAX_FEED_ITEMS;i<entries.length;i+=1) {
+            if (entries.length > MAX_NOTIFIED_ITEMS) {
+                for (let i = MAX_NOTIFIED_ITEMS;i<entries.length;i+=1) {
                     const [key,_ ] = entries[i]
                     delete this.notifiedItems[key]
                 }
@@ -83,40 +93,21 @@ export class BoardList {
                                     const boardState = await docStore.resolveCommitState(tipRecord) as unknown as BoardState
                                     const feed = feedItems(boardState.feed)
                                     const me = encodeHashToBase64(this.synStore.client.client.myPubKey)
-                                    const notifications = []
-                                    feed.forEach(feedItem=> {
-                                        const timestamp = feedItem.timestamp.getTime()
-                                        const key = `${feedItem.author}.${timestamp}`
-                                        if (!this.notifiedItems[key] ) {
-                                            const notifyType:NotificationType = feedItemShouldNotify(me, boardState, feedItem, get(this.notifications))
-                                            if (notifyType) {
-                                                let body = `${feedItem.author} ${deltaToFeedString(boardState, feedItem.content)}`
-                                                if (feedItem.content.delta.type == 'set-card-agents') {
-                                                    body=`${body} to:`
-                                                    feedItem.content.delta.agents.forEach(agent=>body=`${body} ${agent}`)
-                                                }
-                                                const [cardId, cardTitle] = getDeltaCardData(boardState,feedItem.content.delta)
-                                                const aboutWal = { hrl: [this.dnaHash, get(this.activeBoardHash)], context: "" }
-                                                // if (cardId) {
-                                                //     aboutWal.context = cardId
-                                                // }
-                                                
-                                                notifications.push({
-                                                    title: `${cardId ? cardTitle : boardState.name} updated`,
-                                                    body,
-                                                    notification_type: feedItem.content.delta.type,
-                                                    icon_src: undefined,
-                                                    urgency: notifyType,
-                                                    fromAgent: decodeHashFromBase64(feedItem.author),
-                                                    aboutWal,
-                                                    timestamp
-                                                })
-                                            }
-                                            this.notifiedItems[key] = timestamp
-                                        }
+                                    const notifications = await buildNotifications({
+                                        me,
+                                        dnaHash: this.dnaHash,
+                                        boardHash: board.hash,
+                                        state: boardState,
+                                        items: feed,
+                                        levels: get(this.notifications),
+                                        boardMode: loadBoardMode(localStorage, board.hashB64),
+                                        seen: (key) => !!this.notifiedItems[key],
+                                        markSeen: (key, timestamp) => { this.notifiedItems[key] = timestamp },
+                                        describe: (state, item) => deltaToFeedString(state, item.content),
+                                        nameOf: (agent) => this.nameOf(agent),
                                     })
                                     if (notifications.length > 0) {
-                                        this.weaveClient.notifyFrame(notifications)
+                                        this.weaveClient.notifyFrame(notifications.map((n) => ({...n, fromAgent: decodeHashFromBase64(n.fromAgent)})))
                                     }
                                 }
                             }
@@ -146,6 +137,17 @@ export class BoardList {
         return withCreatedAt(this.synStore, Array.from(found.entries()).map(([hash, data]) => [hash, data.latestState]))
     }
 
+    /** A person's nickname for notification text, or the start of their key. */
+    async nameOf(agent: string): Promise<string> {
+        try {
+            const profile = await toPromise(this.profilesStore.profiles.get(decodeHashFromBase64(agent)))
+            if (profile?.entry.nickname) return profile.entry.nickname
+        } catch (e) {
+            console.warn("Could not read a profile for a notification", e)
+        }
+        return `${agent.slice(5, 9)}…`
+    }
+
     /** See BoardSource.watchActive. */
     watchActive(onChange: () => void): () => void {
         return watchComplete(pipe(this.activeBoardHashes, hashes => sliceAndJoin(this.boardData2, hashes, {errors: "filter_out"})), onChange)
@@ -156,7 +158,7 @@ export class BoardList {
         return (await toPromise(this.boardData2.get(documentHash))).latestState
     }
 
-    constructor(public profilesStore: ProfilesStore, public dnaHash:DnaHash, public synStore: SynStore, public weaveClient : WeaveClient, public notifications: Readable<{[key: string]: NotificationType}>) {
+    constructor(public profilesStore: ProfilesStore, public dnaHash:DnaHash, public synStore: SynStore, public weaveClient : WeaveClient, public notifications: Readable<NotificationLevels>) {
     
         // documentsByTag keys are typed as unknown by the syn store; they are EntryHashes
         const boardHashes = asyncDerived(this.synStore.documentsByTag.get(BoardType.active),x=>Array.from(x.keys()) as EntryHash[])

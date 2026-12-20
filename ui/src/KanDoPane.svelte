@@ -38,6 +38,10 @@
   import "@theweave/elements/dist/elements/wal-strip.js";
   import "@theweave/elements/dist/elements/wal-to-pocket.js";
   import { setProps } from "./utils/util";
+  import "@shoelace-style/shoelace/dist/components/menu-label/menu-label.js";
+  import "@shoelace-style/shoelace/dist/components/divider/divider.js";
+  import { loadBoardMode, saveBoardMode } from "./notificationSettings";
+  import type { BoardMode } from "./notifications";
   import type { isWeaveContext, WAL } from "@theweave/api";
   import { columnContext } from "./walContext";
   import DisableForOs from "./DisableForOs.svelte";
@@ -542,6 +546,20 @@
   };
 
   $: boardWal = { hrl: [store.dnaHash, activeBoard.hash], context: "" } as WAL;
+
+  /** How this board notifies on this device, from the board's menu. */
+  let boardModeVersion = 0;
+  const modeOf = (boardB64: string, _version: number) => loadBoardMode(localStorage, boardB64);
+  $: boardMode = modeOf(activeBoard.hashB64, boardModeVersion);
+  const setBoardMode = (mode: BoardMode) => {
+    saveBoardMode(localStorage, activeBoard.hashB64, mode);
+    boardModeVersion += 1;
+  };
+  const BOARD_MODES: Array<[BoardMode, string]> = [
+    ["normal", "As in settings"],
+    ["mine", "Only my cards"],
+    ["muted", "Muted"],
+  ];
   const columnWal = (columnId: Uuid): WAL => ({
     hrl: [store.dnaHash, activeBoard.hash],
     context: columnContext(columnId),
@@ -667,6 +685,14 @@
                 size="14px"
               /> <span>Archive</span>
             </sl-menu-item>
+            {#if store.weaveClient}
+              <sl-divider></sl-divider>
+              <sl-menu-label>Notifications</sl-menu-label>
+              {#each BOARD_MODES as [mode, label]}
+                <sl-menu-item type="checkbox" checked={boardMode === mode} on:click={() => setBoardMode(mode)}>{label}</sl-menu-item>
+              {/each}
+              <sl-divider></sl-divider>
+            {/if}
             <sl-menu-item on:click={leaveBoard} class="leave-board">
               <SvgIcon
                 icon="faArrowTurnDown"
