@@ -499,9 +499,10 @@
   const cardColor = (props) => {
     if (props && props.category) {
       const def = $state.categoryDefs.find((c) => c.type == props.category);
-      if (def) return def.color;
+      // In dark, a pale category color is mixed into the surface, so that light text stays readable on it.
+      if (def) return `color-mix(in srgb, ${def.color} var(--kd-category-mix), var(--kd-surface))`;
     }
-    return "white";
+    return "var(--kd-surface)";
   };
 
   const checkedChecklistItems = (checklists: Checklists): number => {
@@ -602,7 +603,7 @@
 </script>
 
 <div class="background">
-  <div class="background-overlay"></div>
+  <div class="background-overlay" class:over-image={!!$state.props.bgUrl}></div>
   <div
     class="background-image"
     style={$state.props.bgUrl
@@ -735,7 +736,7 @@
         height="24"
         viewBox="0 0 24 24"
         stroke-width="2"
-        stroke="#09244B"
+        stroke="currentColor"
         fill="none"
         stroke-linecap="round"
         stroke-linejoin="round"
@@ -807,14 +808,14 @@
                 </path>
                 <path
                   d="M12,2 C12.5523,2 13,2.44772 13,3 L13,8.12602 C14.7252,8.57006 16,10.1362 16,12 C16,13.8638 14.7252,15.4299 13,15.874 L13,21 C13,21.5523 12.5523,22 12,22 C11.4477,22 11,21.5523 11,21 L11,15.874 C9.27477,15.4299 8,13.8638 8,12 C8,10.1362 9.27477,8.57006 11,8.12602 L11,3 C11,2.44772 11.4477,2 12,2 Z M12,14 C13.1046,14 14,13.1046 14,12 C14,10.8954 13.1046,10 12,10 C10.8954,10 10,10.8954 10,12 C10,13.1046 10.8954,14 12,14 Z"
-                  fill={$sessionStatus.code == "ok" ? "#09244B" : $sessionStatus.code == "error" ? "#df3c1f" : "#cccccc"}
+                  fill={$sessionStatus.code == "ok" ? "var(--kd-text)" : $sessionStatus.code == "error" ? "var(--kd-danger)" : "var(--kd-text-subtle)"}
                 >
                 </path>
               </g>
             </g>
           </g>
         </svg>
-        <span style="color: #df3c1f;">
+        <span style="color: var(--kd-danger);">
           {$sessionStatus.code == "error" ? `error syncing` : ""}
         </span>
       </span>
@@ -1073,7 +1074,7 @@
                           {#if checklists && Object.keys(checklists).length > 0}
                             <div class="checklist-count">
                               <SvgIcon
-                                color="rgba(86, 94, 109, 1.0)"
+                                color="var(--kd-text-muted)"
                                 size="11px"
                                 icon="faCheck"
                               />
@@ -1085,7 +1086,7 @@
                           {#if store.weaveClient && props.attachments.length > 0}
                             <div class="attachments-count">
                               <SvgIcon
-                                color="rgba(86, 94, 109, 1.0)"
+                                color="var(--kd-text-muted)"
                                 size="11px"
                                 icon="link"
                               />
@@ -1186,19 +1187,18 @@
     height: 100%;
   }
 
+  /* A board's own background image shows through. */
+  .background-overlay.over-image {
+    opacity: 0.8;
+  }
   .background-overlay {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.87) 0%,
-      rgba(148, 179, 205, 0.78) 100%
-    );
+    background: var(--kd-board-bg);
     position: absolute;
     z-index: 2;
     width: 100%;
     height: 100%;
     top: 0;
     left: 0;
-    opacity: 0.8;
   }
 
   .background-image {
@@ -1223,12 +1223,12 @@
     max-height: calc(100vh - 50px);
   }
   .top-bar {
-    box-shadow: 0px 10px 15px rgba(0, 0, 0, 0.1);
+    box-shadow: 0px 10px 15px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: #fff;
+    background-color: var(--kd-surface);
     padding-left: 10px;
     padding-right: 10px;
     border-radius: 0;
@@ -1237,7 +1237,7 @@
     top: 0;
     left: 0;
     z-index: 999;
-    color: white;
+    color: var(--kd-text);
   }
   .left-items {
     display: flex;
@@ -1255,8 +1255,8 @@
     font-size: 14px;
     font-weight: bold;
     border-radius: 5px;
-    color: rgba(86, 92, 108, 1);
-    border: 1px solid rgba(35, 32, 74, 0.1);
+    color: var(--kd-text-muted);
+    border: 1px solid var(--kd-border);
     padding: 5px 10px;
     margin-right: 10px;
   }
@@ -1308,7 +1308,7 @@
     width: auto;
     font-size: 18px;
     font-weight: bold;
-    color: rgba(86, 92, 108, 1);
+    color: var(--kd-text-muted);
   }
 
   .board-button.settings::part(label) {
@@ -1330,9 +1330,9 @@
   .board-button {
     width: 30px;
     height: 30px;
-    background: #ffffff;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     border-radius: 5px;
     padding: 5px 10px;
     display: flex;
@@ -1347,7 +1347,7 @@
   }
 
   .board-button:active {
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     transform: scale(1.1);
   }
 
@@ -1368,7 +1368,7 @@
   }
   .card-edit .board-button:active {
     padding: 5px 10px;
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .filter-by {
@@ -1380,7 +1380,7 @@
   }
 
   .board-link {
-    color: #3498db;
+    color: var(--kd-accent);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -1395,11 +1395,7 @@
     width: 100%;
     height: 20px;
     bottom: 10px;
-    background: linear-gradient(
-      180deg,
-      rgba(189, 209, 230, 0) 0%,
-      rgba(102, 138, 174, 0.81) 100%
-    );
+    background: linear-gradient(180deg, transparent 0%, var(--kd-scrollbar) 100%);
     opacity: 0.4;
   }
 
@@ -1430,8 +1426,8 @@
     position: sticky;
     z-index: 0;
     top: 0;
-    background-color: #fff;
-    box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.15);
+    background-color: var(--kd-surface);
+    box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     z-index: 150;
     transition: all 0.25s ease;
   }
@@ -1463,7 +1459,7 @@
 
   .new-column-button:active {
     transform: sclae(1.1);
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .new-column-button::part(base) {
@@ -1476,7 +1472,7 @@
   }
   .column-title:hover,
   .add-column:hover {
-    box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.3);
+    box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 30%, transparent);
     padding: 15px;
     margin: 0 -5px;
     opacity: 1;
@@ -1493,7 +1489,7 @@
   }
 
   .column-footer {
-    border-top: 1px solid #999;
+    border-top: 1px solid var(--kd-border-strong);
     padding: 0 5px;
     min-height: 38px;
   }
@@ -1563,7 +1559,7 @@
   .cards::-webkit-scrollbar-thumb {
     height: 5px;
     border-radius: 5px;
-    background: rgba(20, 60, 119, 0.3);
+    background: var(--kd-scrollbar);
     opacity: 1;
   }
 
@@ -1574,28 +1570,28 @@
 
   .board::-webkit-scrollbar-thumb {
     border-radius: 0 0 0 0;
-    background: rgba(20, 60, 119, 0.7);
+    background: var(--kd-scrollbar);
     /* background: linear-gradient(180deg, rgba(20, 60, 119, 0) 0%, rgba(20,60,119,.6) 100%); */
   }
 
   .glowing {
     outline: none;
-    border-color: #9ecaed;
-    box-shadow: 0 0 10px #9ecaed !important;
+    border-color: var(--kd-accent);
+    box-shadow: 0 0 10px var(--kd-accent) !important;
   }
   .tilted {
     transform: rotate(3deg);
-    box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.5) !important;
+    box-shadow: 4px 4px 10px color-mix(in srgb, var(--kd-shadow) 50%, transparent) !important;
   }
 
   .card,
   .add-card {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin: 0px 10px 10px 10px;
-    box-shadow: 0px 4px 4px rgba(35, 32, 74, 0.15);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     font-size: 12px;
     line-height: 16px;
-    color: #23204a;
+    color: var(--kd-text);
     border-radius: 5px;
     display: flex;
     flex-direction: column;
@@ -1612,7 +1608,7 @@
   .card:hover,
   .add-card:hover {
     cursor: pointer;
-    box-shadow: 0px 8px 10px rgba(35, 32, 74, 0.25);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-shadow) 25%, transparent);
     padding: 20px;
     margin: -5px 0px -5px 0px;
     position: relative;
@@ -1625,7 +1621,7 @@
 
   .card:active,
   .add-card:active {
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     padding: 15px;
     margin: 0px 5px 0px 5px;
   }
@@ -1730,8 +1726,8 @@
     justify-content: center;
     border-radius: 5px;
     margin-right: 10px;
-    border: 1px solid rgba(235, 235, 238, 1);
-    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--kd-border);
+    background-color: color-mix(in srgb, var(--kd-surface) 80%, transparent);
   }
 
   :global(.attachment-button) {
@@ -1739,8 +1735,8 @@
     height: 30px;
     padding: 4px;
     border-radius: 50%;
-    border: 1px solid rgba(235, 235, 238, 1);
-    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--kd-border);
+    background-color: color-mix(in srgb, var(--kd-surface) 80%, transparent);
   }
   :global(.attachment-button:hover) {
     transform: scale(1.25);
@@ -1749,13 +1745,13 @@
     display: none !important;
   }
   .right-pane {
-    border: solid 2px black;
+    border: solid 2px var(--kd-text);
     border-radius: 5px;
     position: absolute;
     top: 30px;
     right: 10px;
     z-index: 10;
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: color-mix(in srgb, var(--kd-surface) 90%, transparent);
     display: flex;
     flex-direction: column;
     overflow-y: auto;

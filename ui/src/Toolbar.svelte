@@ -54,14 +54,14 @@
   <div class="items">
     {#if $activeHash}
       {#if $uiProps.showMenu}
-        <span style="display:flex;align-items:center;cursor:pointer" on:click={()=>{store.setUIprops({showMenu:false})}}><div class="close"  title="Hide Board Menu"><SvgIcon icon="faClose" size="20px" color="#fff" /></div></span>
+        <span style="display:flex;align-items:center;cursor:pointer" on:click={()=>{store.setUIprops({showMenu:false})}}><div class="close"  title="Hide Board Menu"><SvgIcon icon="faClose" size="20px" /></div></span>
       {:else}
-        <div class="nav-button open" on:click={()=>{store.setUIprops({showMenu:true})}}  title="Show Board Menu"><SvgIcon size="20px" icon="faBars" color="#fff" /></div>
+        <div class="nav-button open" on:click={()=>{store.setUIprops({showMenu:true})}}  title="Show Board Menu"><SvgIcon size="20px" icon="faBars" /></div>
       {/if}
     {/if}
     <div class="nav-button focus-button" class:on={$uiProps.showFocus} title="My focus: cards assigned to you, or made by you and assigned to no one, in Active and Next columns"
       on:click={openFocus}>
-      <SvgIcon color="#fff" icon="faBullseye" size=20px />
+      <SvgIcon icon="faBullseye" size=20px />
     </div>
   </div>
   <div class="items"><Search></Search></div>
@@ -69,17 +69,17 @@
     {#if isWeaveContext()}
       <div class="tool-button share" title="Share this network" on:click={()=>shareDialog.open()}>
         {#if cellCount > 1 && activeName}<span>{activeName}</span>{/if}
-        <SvgIcon icon="faShare" size="18px" color="#fff"/>
+        <SvgIcon icon="faShare" size="18px"/>
       </div>
     {/if}
     {#if USING_FEEDBACK}
       <sl-button size="small" pill on:click={()=>store.setUIprops({showFeedback:!$uiProps.showFeedback})}>My Feedback Items</sl-button>
     {/if}
     <ExternalLink href="https://github.com/holochain-apps/kando/issues" title="Report a problem in our GitHub repo">
-      <div class="tool-button"><SvgIcon color="#fff" icon="faBug" size=20px /></div>
+      <div class="tool-button"><SvgIcon icon="faBug" size=20px /></div>
     </ExternalLink>
-    <div class="tool-button" title="About KanDo!" on:click={()=>aboutDialog.open()}><SvgIcon icon="info" size="20px" color="#fff"/></div>
-    <div class="tool-button" title="Settings" on:click={()=>settingsDialog.open()}><SvgIcon icon="faCog" size="20px" color="#fff"/></div>
+    <div class="tool-button" title="About KanDo!" on:click={()=>aboutDialog.open()}><SvgIcon icon="info" size="20px"/></div>
+    <div class="tool-button" title="Settings" on:click={()=>settingsDialog.open()}><SvgIcon icon="faCog" size="20px"/></div>
     <Folk></Folk>
   </div>
 </div>
@@ -104,10 +104,12 @@
     background-color: #ddd;
   }
   .toolbar {
-    background: linear-gradient(90.1deg, #143C77 4.43%, #261492 99.36%);
+    background: var(--kd-chrome);
+    /* An accent line in dark themes, none otherwise. */
+    box-shadow: inset 0 -2px 0 var(--kd-chrome-line, transparent);
     align-items: center;
     justify-content: space-between;
-    color: #fff;
+    color: var(--kd-chrome-text);
     height: 50px;
     position: relative;
     z-index: 250;
@@ -115,7 +117,7 @@
   }
 
   .close, .open {
-    color: #fff;
+    color: var(--kd-chrome-text);
     margin-left: 15px;
     width: 30px;
     height: 30px;
@@ -125,7 +127,14 @@
     margin-left: 10px;
   }
 
+  /* Icons draw in the text color, which app.css sets on every .nav-button. */
+  .toolbar :global(.nav-button),
+  .toolbar :global(.nav-button:hover),
+  .toolbar :global(.share span) {
+    color: var(--kd-chrome-text);
+  }
   .focus-button {
+    color: var(--kd-chrome-text);
     margin-left: 10px;
     display: flex;
     padding: 8px;
@@ -133,16 +142,17 @@
     cursor: pointer;
   }
   .focus-button.on {
-    background-color: rgba(255, 255, 255, 0.25);
+    background-color: color-mix(in srgb, var(--kd-chrome-text) 25%, transparent);
   }
   .tool-button {
+    color: var(--kd-chrome-text);
     display: flex;
     padding: 8px;
     border-radius: 50%;
     cursor: pointer;
   }
   .tool-button:hover {
-    background-color: rgba(255, 255, 255, 0.15);
+    background-color: color-mix(in srgb, var(--kd-chrome-text) 15%, transparent);
   }
   .share {
     align-items: center;

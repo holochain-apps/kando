@@ -46,7 +46,7 @@
   }
 
   .edit-card::part(panel) {
-    box-shadow: 0px 10px 15px rgba(35, 32, 74, 0.2);
+    box-shadow: 0px 10px 15px color-mix(in srgb, var(--kd-shadow) 20%, transparent);
   }
 
   .edit-card::part(overlay) {

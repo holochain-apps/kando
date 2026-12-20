@@ -34,6 +34,17 @@ describe('FocusSettings', () => {
     expect(get(s.limit)).toBe(DEFAULT_LIMIT);
   });
 
+  it('keeps the limit between 1 and 99', () => {
+    const s = new FocusSettings(memory());
+    s.setLimit(0);
+    expect(get(s.limit)).toBe(1);
+    s.setLimit(500);
+    expect(get(s.limit)).toBe(99);
+    const st = memory();
+    st.m.set('kando.focus.limit', '0');
+    expect(get(new FocusSettings(st).limit)).toBe(DEFAULT_LIMIT);
+  });
+
   it('follows another window', () => {
     const st = memory();
     const a = new FocusSettings(st);

@@ -57,13 +57,13 @@
 
 <style>
   .editor {
-    border-top: 1px solid #e3e7ef;
+    border-top: 1px solid var(--kd-border);
   }
   .editor :global(.loading) {
     padding: 20px;
   }
   .error {
-    color: #b00020;
+    color: var(--kd-danger);
     padding: 10px;
   }
 </style>

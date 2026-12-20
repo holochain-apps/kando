@@ -151,7 +151,7 @@
         {#if !isWeaveContext()}
             <div class="default-profile">
                 <h3>Default Profile</h3>
-                <p style="font-size:14px;color:#666;margin-top:0;">This profile is auto-applied when you create or join a new network.</p>
+                <p style="font-size:14px;color:var(--kd-text-muted);margin-top:0;">This profile is auto-applied when you create or join a new network.</p>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <label style="font-weight:bold;font-size:14px;">Nickname:</label>
                     <sl-input
@@ -184,7 +184,7 @@
                     <input style="display:none" type="file" accept=".json" on:change={(e)=>onFileSelected(e)} bind:this={fileinput} >
                 </DisableForOs>
             {#if $allBoards.status == "pending"}
-                <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner size=16px color="black"></SvgIcon></div>
+                <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner size=16px></SvgIcon></div>
             {:else if $allBoards.status == "complete"}
                 <sl-dropdown skidding=15>
                     <sl-button slot="trigger" caret><span slot="prefix"><SvgIcon icon=faClone size=16px /></span>New board from</sl-button>
@@ -207,7 +207,7 @@
 
         {#if isTauriContext()}
             <sl-details summary="Advanced Network Options" class="network-servers">
-                <p style="font-size:14px;color:#666;margin-top:0;">Configure bootstrap and relay servers. Changes require an app restart.</p>
+                <p style="font-size:14px;color:var(--kd-text-muted);margin-top:0;">Configure bootstrap and relay servers. Changes require an app restart.</p>
                 {#if networkConfigLoaded}
                     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px;">
                         <div>
@@ -237,7 +237,7 @@
                         >Reset to Defaults</sl-button>
                     </div>
                 {:else}
-                    <div class="spinning" style="display:inline-block"><SvgIcon icon=faSpinner color="black"></SvgIcon></div>
+                    <div class="spinning" style="display:inline-block"><SvgIcon icon=faSpinner></SvgIcon></div>
                 {/if}
             </sl-details>
         {/if}
@@ -263,7 +263,7 @@
         flex-direction: column;
     }
     .sections > :global(*:not(:last-child)) {
-        border-bottom: solid 1px #e4e4e4;
+        border-bottom: solid 1px var(--kd-border);
         padding-bottom: 14px;
         margin-bottom: 14px;
     }

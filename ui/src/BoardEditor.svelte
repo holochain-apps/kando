@@ -327,12 +327,12 @@
   }
 
   .setting {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin-bottom: 15px;
-    box-shadow: 0px 2px 3px rgba(35, 32, 74, 0.15);
+    box-shadow: 0px 2px 3px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     font-size: 12px;
     line-height: 16px;
-    color: #23204A;
+    color: var(--kd-text);
     border-radius: 5px;
     display:flex;
     flex-direction:column;
@@ -363,9 +363,9 @@
     flex: 0 0 auto;
     margin: 0 6px;
     height: 32px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--kd-border);
     border-radius: 4px;
-    background: #fff;
+    background: var(--kd-surface);
     font-size: 13px;
   }
   .label-def, .category-def {
@@ -390,7 +390,7 @@
     font-weight: bold;
     font-size: 18px;
     margin-bottom: 10px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
   }
   .unselectable {
     -webkit-touch-callout: none;
@@ -401,13 +401,13 @@
     user-select: none;
   }
   .add-item {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin: 0px 10px 10px 10px;
-    box-shadow: 0px 4px 8px rgba(35, 32, 74, 0.25);
-    border-top: 1px solid #e0e0e0;
+    box-shadow: 0px 4px 8px color-mix(in srgb, var(--kd-shadow) 25%, transparent);
+    border-top: 1px solid var(--kd-border);
     font-size: 16px;
     line-height: 16px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
     border-radius: 5px;
     display:flex;
     flex-direction: row;
@@ -423,13 +423,13 @@
   .add-item span {
     display: block;
     margin-left: 5px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
   }
 .modal {
   background-color: var(--light-text-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;
   padding: 1rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
 }
 </style>

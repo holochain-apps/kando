@@ -69,7 +69,7 @@
 <sl-dialog label="Networks" bind:this={dialog} width={1000} >
   <div style="display:flex;flex-direction:column">
     {#if loading}
-    <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner  color="black"></SvgIcon></div>
+    <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner></SvgIcon></div>
     {:else if instances && instances.length > 0}
     {#each instances as instance}
     <div style="display: flex; justify-content: space-between; align-items: center;" class={isInstanceActive(instance) ? "instance-active" : "instance-inactive"}>
@@ -106,8 +106,8 @@
     {/each}          
     
     <div style="margin-top: 20px; width: 100%; display: flex; justify-content: space-between; align-items: center;">
-      <div class="new-clone" on:click={()=>newCloneDialog.open()} on:keydown={()=>newCloneDialog.open()} title="New Network"><SvgIcon color="white" size="25px" icon="faSquarePlus" style="margin-left: 15px;"/><span>New Network</span></div>
-      <div class="new-clone" on:click={()=>joinCloneDialog.open()} on:keydown={()=>joinCloneDialog.open()} title="Join Network"><SvgIcon color="white" size="25px" icon="personMail" style="margin-left: 15px;"/><span>Join Network</span></div>
+      <div class="new-clone" on:click={()=>newCloneDialog.open()} on:keydown={()=>newCloneDialog.open()} title="New Network"><SvgIcon color="var(--kd-chrome-text)" size="25px" icon="faSquarePlus" style="margin-left: 15px;"/><span>New Network</span></div>
+      <div class="new-clone" on:click={()=>joinCloneDialog.open()} on:keydown={()=>joinCloneDialog.open()} title="Join Network"><SvgIcon color="var(--kd-chrome-text)" size="25px" icon="personMail" style="margin-left: 15px;"/><span>Join Network</span></div>
     </div>
     {:else if error}
     Error: {error}
@@ -124,9 +124,9 @@
     .new-clone {
       box-sizing: border-box;
       height: 50px;
-      background: rgba(24, 55, 122, 1.0);
-      border: 1px solid #4A559D;
-      color: #fff;
+      background: var(--kd-menu-button);
+      border: 1px solid color-mix(in srgb, var(--kd-chrome-text) 25%, transparent);
+      color: var(--kd-chrome-text);
       display: flex;
       align-items: center;
       border-radius: 5px;
@@ -135,26 +135,26 @@
       transition: all .25s ease;
       top: 3px;
       padding: 15px 0;
-      box-shadow: 0px 4px 8px rgba(35, 32, 74, 0);
+      box-shadow: none;
     }
     
     .new-clone:hover {
       cursor: pointer;
       padding: 15px 5px;
-      border: 1px solid #252d5d;
-      background: rgb(10, 25, 57);
+      border: 1px solid color-mix(in srgb, var(--kd-chrome-text) 40%, transparent);
+      background: color-mix(in srgb, var(--kd-menu-button) 70%, black);
       margin: 0 -5px 0 -5px;
-      box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.8);
+      box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 80%, transparent);
     }
     
     .new-clone span {
-      color: #fff;
+      color: var(--kd-chrome-text);
       display: block;
       padding: 0 15px;
     }
     
     .instance-active {
-      background-color: #164B9A;
+      background-color: var(--kd-menu-button);
       border-radius: 5px;
       padding: 4px 8px;
       font-weight: bold;
@@ -167,7 +167,7 @@
     }
     
     .instance-active-name {
-      color: #fff;
+      color: var(--kd-chrome-text);
     }
     
     .button-container {
@@ -190,22 +190,22 @@
       opacity: 0.7;
       
       margin-left: 10px;
-      background: #FFFFFF;
-      border: 1px solid rgba(35, 32, 74, 0.1);
-      box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+      background: var(--kd-surface);
+      border: 1px solid var(--kd-border);
+      box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
       border-radius: 5px;
     }
     
     .details-button:hover {
       transform: scale(1.25);
-      background-color: rgb(240, 249, 2244);
-      border: solid 1px rgb(149, 219, 252);
-      color: rgb(3, 105, 161);
+      background-color: var(--kd-accent-subtle);
+      border: solid 1px var(--kd-accent);
+      color: var(--kd-accent);
       
     }
     
     .details-button:active {
       transform: scale(1.1);
-      box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+      box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     }
   </style>

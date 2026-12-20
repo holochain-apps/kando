@@ -58,7 +58,7 @@
     background: transparent;
     border: 1px solid transparent;
     border-radius: 6px;
-    color: rgba(255, 255, 255, 0.5);
+    color: color-mix(in srgb, var(--kd-chrome-text) 50%, transparent);
     padding: 4px 10px;
     font-size: 12px;
     font-weight: 500;
@@ -70,14 +70,14 @@
   }
 
   .tab:hover {
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.08);
+    color: color-mix(in srgb, var(--kd-chrome-text) 80%, transparent);
+    background: color-mix(in srgb, var(--kd-chrome-text) 8%, transparent);
   }
 
   .tab.active {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.25);
-    color: #fff;
+    background: color-mix(in srgb, var(--kd-chrome-text) 10%, transparent);
+    border-color: color-mix(in srgb, var(--kd-chrome-text) 25%, transparent);
+    color: var(--kd-chrome-text);
     font-weight: 600;
   }
 </style>

@@ -51,13 +51,13 @@
     {#if !isWeaveContext() && !USING_FEEDBACK}
         <div class="networks">
             <NetworkTabs bind:this={networkTabs} />
-            <div class="manage" on:click={()=>cloneManagerDialog.open()} title="Manage Networks"><SvgIcon icon="faCircleNodes" size="20px" color="#fff"/></div>
+            <div class="manage" on:click={()=>cloneManagerDialog.open()} title="Manage Networks"><SvgIcon icon="faCircleNodes" size="20px" color="var(--kd-chrome-text)"/></div>
         </div>
         <GroupParticipants/>
     {/if}
         <h3 class="type-header">Boards</h3>
         <div class="boards-section">
-            <div class="new-board" on:click={()=>newBoardDialog.open()} title="New Board"><SvgIcon color="white" size=25px icon=faSquarePlus style="margin-left: 15px;"/><span>New Board</span></div>
+            <div class="new-board" on:click={()=>newBoardDialog.open()} title="New Board"><SvgIcon color="var(--kd-chrome-text)" size=25px icon=faSquarePlus style="margin-left: 15px;"/><span>New Board</span></div>
             {#if $activeBoards.status == "complete" && $activeBoards.value.length > 0}
                 {#each $activeBoards.value as hash}
                     <div
@@ -100,7 +100,7 @@
     <div style="display:flex; align-items:center;margin-top:20px;">
         <h3 class="type-header">{UngroupedName} Boards</h3>
         <sl-checkbox
-            style="margin-left:10px;color:#ccc"
+            style="margin-left:10px;color:var(--kd-menu-text);--sl-input-label-color:var(--kd-menu-text)"
             checked={$uiProps.showArchivedBoards}
             on:sl-input={(e)=>store.setUIprops({showArchivedBoards:e.target.checked})}
             >
@@ -121,7 +121,7 @@
                     {/each}
                 </div>
             {:else}
-                <p style="color:#ccc;margin-left:40px;">(no archived boards)</p>
+                <p style="color:var(--kd-menu-text);margin-left:40px;">(no archived boards)</p>
             {/if}
         {/if}
     {/if}
@@ -151,7 +151,7 @@
         max-width: 0;
         display: flex;
         flex-direction: column;
-        background: linear-gradient(94.53deg, #164B9A 12.76%, #5B47D6 99.41%);
+        background: var(--kd-menu-bg);
         flex: 0 0 auto;
         align-items: flex-start;
         position: relative;
@@ -172,7 +172,7 @@
     .board-menu::-webkit-scrollbar-thumb {
         height: 5px;
         border-radius: 0;
-        background: rgba(20,60,119,.9);
+        background: var(--kd-scrollbar);
         opacity: 1;
     }
 
@@ -184,7 +184,7 @@
     .type-header {
         font-size: 16px;
         font-weight: normal;
-        color: #ccc;
+        color: var(--kd-menu-text);
         margin-left: 5px;
     }
 
@@ -198,9 +198,9 @@
         position: relative;
         width: 290px;
         height: 50px;
-        background: rgba(24, 55, 122, 1.0);
-        border: 1px solid #4A559D;
-        color: #fff;
+        background: var(--kd-menu-button);
+        border: 1px solid color-mix(in srgb, var(--kd-chrome-text) 25%, transparent);
+        color: var(--kd-chrome-text);
         display: flex;
         align-items: center;
         border-radius: 5px;
@@ -209,21 +209,21 @@
         transition: all .25s ease;
         top: 3px;
         padding: 15px 0;
-        box-shadow: 0px 4px 8px rgba(35, 32, 74, 0);
+        box-shadow: none;
     }
 
     .new-board:hover {
         cursor: pointer;
         padding: 15px 5px;
         width: 300px;
-        border: 1px solid #252d5d;
-        background: rgb(10, 25, 57);
+        border: 1px solid color-mix(in srgb, var(--kd-chrome-text) 40%, transparent);
+        background: color-mix(in srgb, var(--kd-menu-button) 70%, black);
         margin: 0 -5px 0 -5px;
-        box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.8);
+        box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 80%, transparent);
     }
 
     .new-board span {
-        color: #fff;
+        color: var(--kd-chrome-text);
         display: block;
         padding: 0 15px;
     }
@@ -235,10 +235,10 @@
         margin: 5px;
         transition: all .25s ease;
         border: 1px solid;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgb(200 221 237) 100%);
+        background: linear-gradient(180deg, var(--kd-surface) 0%, color-mix(in srgb, var(--kd-surface) 78%, var(--kd-accent)) 100%);
         position: relative;
         display: block;
-        box-shadow: 0px 4px 8px rgba(35, 32, 74, 0.8);
+        box-shadow: 0px 4px 8px color-mix(in srgb, var(--kd-shadow) 80%, transparent);
     }
 
     .board:hover {
@@ -246,9 +246,9 @@
         z-index: 100;
         padding: 15px;
         width: 300px;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 1) 100%);
+        background: linear-gradient(180deg, var(--kd-surface) 0%, var(--kd-surface) 100%);
         margin: 0 -10px 0 -5px;
-        box-shadow: 0px 4px 14px rgba(35, 32, 74, 0.8);
+        box-shadow: 0px 4px 14px color-mix(in srgb, var(--kd-shadow) 80%, transparent);
         z-index: 100;
     }
 

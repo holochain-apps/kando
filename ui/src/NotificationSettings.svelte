@@ -76,7 +76,7 @@
   </div>
 
   <button class="disclosure" aria-expanded={customOpen} on:click={() => (customOpen = !customOpen)}>
-    <span class="caret" class:open={customOpen}><SvgIcon icon="faCaretRight" size="10px" color="#666" /></span>
+    <span class="caret" class:open={customOpen}><SvgIcon icon="faCaretRight" size="10px" color="var(--kd-text-muted)" /></span>
     Custom notifications
   </button>
 
@@ -143,7 +143,7 @@
   .help,
   .legend {
     font-size: 14px;
-    color: #666;
+    color: var(--kd-text-muted);
     margin: 0;
   }
   .warning {
@@ -152,7 +152,7 @@
     gap: 8px;
     padding: 6px 10px;
     border-radius: 4px;
-    background: #fff4e0;
+    background: var(--sl-color-warning-100);
     font-size: 14px;
   }
   .disclosure {
@@ -166,7 +166,7 @@
     background: none;
     font: inherit;
     font-size: 15px;
-    color: #444;
+    color: var(--kd-text);
     cursor: pointer;
   }
   .caret {
@@ -191,13 +191,13 @@
     align-self: flex-start;
   }
   tbody tr {
-    border-top: 1px solid #eee;
+    border-top: 1px solid var(--kd-border);
   }
   tr.group td {
     padding-top: 12px;
     font-size: 14px;
     font-weight: 600;
-    color: #666;
+    color: var(--kd-text-muted);
   }
   th {
     text-align: left;
@@ -207,11 +207,16 @@
   td {
     padding: 4px 8px;
   }
+  /* Space between the My cards and Other cards columns. */
+  th:nth-child(3),
+  td:nth-child(3) {
+    padding-left: 24px;
+  }
   td.label {
     font-size: 14px;
     white-space: nowrap;
   }
   .none {
-    color: #aaa;
+    color: var(--kd-text-subtle);
   }
 </style>

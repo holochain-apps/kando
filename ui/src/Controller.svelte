@@ -114,7 +114,7 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    background-color: #fff;
+    background-color: var(--kd-surface);
     height: 100vh;
     position: relative;
   }
@@ -167,9 +167,9 @@
     padding-top: 100px;
   }
   .loader {
-    border: 8px solid #f3f3f3;
+    border: 8px solid var(--kd-surface-sunken);
     border-radius: 50%;
-    border-top: 8px solid #3498db;
+    border-top: 8px solid var(--kd-accent);
     width: 50px;
     height: 50px;
     -webkit-animation: spin 2s linear infinite; /* Safari */

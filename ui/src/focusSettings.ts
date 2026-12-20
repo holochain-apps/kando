@@ -6,6 +6,8 @@ type Store = Pick<Storage, 'getItem' | 'setItem'>;
 const K_HIDDEN = 'kando.focus.hidden';
 const K_ORDER = 'kando.focus.order';
 const K_LIMIT = 'kando.focus.limit';
+export const MIN_LIMIT = 1;
+export const MAX_LIMIT = 99;
 
 /** How many active items the person wants to work on at one time, unless they set another number. */
 export const DEFAULT_LIMIT = 3;
@@ -60,7 +62,7 @@ export class FocusSettings {
 
   private readLimit(): number {
     const v = this.readJson(K_LIMIT);
-    return typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : DEFAULT_LIMIT;
+    return typeof v === 'number' && Number.isInteger(v) && v >= MIN_LIMIT ? Math.min(v, MAX_LIMIT) : DEFAULT_LIMIT;
   }
 
   private readAll() {
@@ -91,9 +93,9 @@ export class FocusSettings {
     this._order.set(order);
   }
 
-  /** 0 means no limit. */
+  /** At least one active item, at most 99. */
   setLimit(limit: number) {
-    const n = Number.isInteger(limit) && limit >= 0 ? limit : DEFAULT_LIMIT;
+    const n = Number.isInteger(limit) ? Math.max(MIN_LIMIT, Math.min(MAX_LIMIT, limit)) : DEFAULT_LIMIT;
     this.write(K_LIMIT, n);
     this._limit.set(n);
   }

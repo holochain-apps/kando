@@ -105,12 +105,12 @@ on:sl-request-close={(event)=>{
   }
   
   .setting {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin-bottom: 15px;
-    box-shadow: 0px 2px 3px rgba(35, 32, 74, 0.15);
+    box-shadow: 0px 2px 3px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     font-size: 12px;
     line-height: 16px;
-    color: #23204A;
+    color: var(--kd-text);
     border-radius: 5px;
     display:flex;
     flex-direction:column;
@@ -141,6 +141,6 @@ on:sl-request-close={(event)=>{
     font-weight: bold;
     font-size: 18px;
     margin-bottom: 10px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
   }
 </style>

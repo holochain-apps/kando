@@ -553,12 +553,12 @@
 
   }
   .category-selected {
-    border: solid 2px rgba(35, 32, 74, .5);
+    border: solid 2px color-mix(in srgb, var(--kd-text) 50%, transparent);
   }
   .add-comment {
     position: absolute;
     padding: 20px;
-    background-color: rgba(223, 232, 240, 1.0);
+    background-color: var(--kd-surface-sunken);
     bottom: 0px;
     margin-left: -20px;
     width: 100%;
@@ -568,7 +568,7 @@
     display: flex;
     flex-basis: 100%;
     font-style: normal;
-    color: rgba(35, 32, 74, 1.0);
+    color: var(--kd-text);
     justify-content: space-between;
     flex-direction: column;
   }
@@ -608,7 +608,7 @@
   .card-wrapper::-webkit-scrollbar-thumb {
       height: 5px;
       border-radius: 5px;
-      background: rgba(20,60,119,.3);
+      background: var(--kd-scrollbar);
       opacity: 1;
   }
   .card-elements {
@@ -640,7 +640,7 @@
 
   .category-button:active {
     transform: scale(1.1);
-    box-shadow: 0px 5px 5px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 5px 5px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .card-title {
@@ -676,7 +676,7 @@
   .comments {
     margin-top: 5px;
     padding-top: 5px;
-    background: linear-gradient(180deg, rgba(102, 138, 174, 0.1) 0%, rgba(189, 209, 230, 0) 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--kd-scrollbar) 30%, transparent) 0%, transparent 100%);
  
   }
 
@@ -695,14 +695,14 @@
 
   .comment-count {
     min-width: 20px;
-    background-color: rgba(35, 32, 75, 1);
+    background-color: var(--kd-text);
     height: 20px;
     font-size: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 20px;
-    color: #fff;
+    color: var(--kd-surface);
   }
   
   .comment {
@@ -710,10 +710,10 @@
     flex-direction: column;
     padding-bottom: 15px;
     margin-bottom: 10px;
-    box-shadow: 0px 4px 4px rgba(35, 32, 74, 0.15);
-    background-color: #fff;
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
+    background-color: var(--kd-surface);
     line-height: 16px;
-    color: #23204A;
+    color: var(--kd-text);
     border-radius: 5px;
     display: flex;
     flex-direction: column;
@@ -750,7 +750,7 @@
 
   .details-button:active {
     transform: scale(1.1);
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .delete-button, .archive-button, .pocket-button {
@@ -773,7 +773,7 @@
   /* The pocket element's button, styled like the card's other buttons. */
   .card-controls wal-to-pocket {
     margin-left: 10px;
-    --wal-to-pocket-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    --wal-to-pocket-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     /* As big as the other buttons, with the icon filling more of it: its drawing has margins. */
     --size: 30px;
     --icon-scale: 0.8;
@@ -785,33 +785,33 @@
   }
   .card-controls wal-to-pocket::part(button) {
     border-radius: 5px;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    background: #FFFFFF;
+    border: 1px solid var(--kd-border);
+    background: var(--kd-surface);
   }
 
   .card-controls .details-button {
     margin-left: 10px;
-    background: #FFFFFF;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     border-radius: 5px;
   }
 
   .card-section {
-    border-top: 1px dashed rgba(35, 32, 75, .1);
+    border-top: 1px dashed var(--kd-border);
     padding: 20px;
     width: 100%;
   }
 
   .detail-label {
-    color: rgba(35, 32, 75, .5);
+    color: color-mix(in srgb, var(--kd-text) 50%, transparent);
     padding-bottom: 10px;
   }
 
   .details-button:hover {
-    background-color: rgb(240, 249, 2244);
-    border: solid 1px rgb(149, 219, 252);
-    color:  rgb(3, 105, 161);
+    background-color: var(--kd-accent-subtle);
+    border: solid 1px var(--kd-accent);
+    color: var(--kd-accent);
   }
   
   .comment-text {

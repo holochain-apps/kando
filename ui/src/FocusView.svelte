@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { get } from "svelte/store";
   import "@shoelace-style/shoelace/dist/components/dropdown/dropdown.js";
   import "@shoelace-style/shoelace/dist/components/menu/menu.js";
   import "@shoelace-style/shoelace/dist/components/menu-item/menu-item.js";
@@ -121,8 +122,11 @@
   const boardShown = (b: FocusBoardRef, h: typeof $hidden) => !h.boards.includes(b.key) && !h.groups.includes(b.groupId);
 
   function onLimit(e: Event) {
-    const n = parseInt((e.target as HTMLInputElement).value, 10);
-    settings.setLimit(Number.isNaN(n) ? 0 : n);
+    const input = e.target as HTMLInputElement;
+    const n = parseInt(input.value, 10);
+    if (!Number.isNaN(n)) settings.setLimit(n);
+    // Shows the limit as kept, also when the typed value was out of range or empty.
+    input.value = String(get(limit));
   }
 
   let dragging: { key: string; status: string } | undefined;
@@ -178,15 +182,15 @@
   <div class="header">
     <div class="title">
       {#if onClose}
-        <button class="nav-button" title="Back to boards" on:click={onClose}><SvgIcon icon="faArrowLeft" size="18px" color="#fff" /></button>
+        <button class="nav-button" title="Back to boards" on:click={onClose}><SvgIcon icon="faArrowLeft" size="18px" /></button>
       {/if}
       <h2>My focus</h2>
-      {#if loading}<span class="spinner" title="Reading boards"><SvgIcon icon="faSpinner" size="14px" color="#fff" /></span>{/if}
+      {#if loading}<span class="spinner" title="Reading boards"><SvgIcon icon="faSpinner" size="14px" /></span>{/if}
     </div>
     <div class="controls">
-      <label class="limit" title="How many active items you want to work on at one time. 0 means no limit.">
+      <label class="limit" title="How many active items you want to work on at one time.">
         Limit
-        <input type="number" min="0" max="99" value={$limit} on:change={onLimit} />
+        <input type="number" min="1" max="99" value={$limit} on:change={onLimit} />
       </label>
       {#if boards.length > 0}
         <sl-dropdown stay-open-on-select placement="bottom-end">
@@ -309,7 +313,7 @@
     height: 100%;
     min-height: 0;
     width: 100%;
-    background: #f4f6fb;
+    background: var(--kd-surface-sunken);
   }
   .header {
     display: flex;
@@ -319,8 +323,15 @@
     padding: 0 12px;
     height: 50px;
     flex: 0 0 auto;
-    color: #fff;
-    background: linear-gradient(90.1deg, #143c77 4.43%, #261492 99.36%);
+    color: var(--kd-chrome-text);
+    background: var(--kd-chrome);
+    box-shadow: inset 0 -2px 0 var(--kd-chrome-line, transparent);
+  }
+  /* app.css colors every div, span and heading: the header's own text color wins here. */
+  .header h2,
+  .header .limit,
+  .header .spinner {
+    color: var(--kd-chrome-text);
   }
   .title,
   .controls {
@@ -334,6 +345,7 @@
     font-weight: 600;
   }
   .nav-button {
+    color: inherit;
     background: none;
     border: none;
     cursor: pointer;
@@ -350,11 +362,17 @@
     gap: 4px;
     font-size: 13px;
   }
+  /* As tall as the small Shoelace button beside it. */
   .limit input {
-    width: 44px;
-    padding: 2px 4px;
-    border-radius: 4px;
-    border: none;
+    box-sizing: border-box;
+    height: var(--sl-input-height-small);
+    width: 50px;
+    padding: 0 6px;
+    font-size: var(--sl-button-font-size-small);
+    color: var(--kd-text);
+    background: var(--kd-surface);
+    border: 1px solid var(--sl-input-border-color);
+    border-radius: var(--sl-input-border-radius-small);
   }
   .filter-icon {
     position: relative;
@@ -396,11 +414,11 @@
     font-size: 14px;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #4a5466;
+    color: var(--kd-text-muted);
   }
   .count {
     font-weight: normal;
-    color: #8a93a5;
+    color: var(--kd-text-subtle);
     margin-left: 4px;
   }
   ol {
@@ -414,9 +432,9 @@
   .item {
     display: flex;
     flex-direction: column;
-    background: #fff;
+    background: var(--kd-surface);
     border-radius: 6px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--kd-shadow) 12%, transparent);
     border-top: 2px solid transparent;
   }
   .item.over {
@@ -426,7 +444,7 @@
     opacity: 0.3;
   }
   .item.drop-before {
-    border-top-color: #3498db;
+    border-top-color: var(--kd-accent);
   }
   .row {
     display: flex;
@@ -458,14 +476,14 @@
     display: flex;
     justify-content: flex-end;
     padding: 8px 10px;
-    border-top: 1px solid #e3e7ef;
+    border-top: 1px solid var(--kd-border);
   }
   .grip {
     display: flex;
     align-items: center;
     padding: 0 6px;
     cursor: grab;
-    color: #9aa3b5;
+    color: var(--kd-text-subtle);
   }
   .bar {
     width: 4px;
@@ -487,31 +505,31 @@
   }
   .card-title {
     font-size: 15px;
-    color: #1a1f2b;
+    color: var(--kd-text);
     overflow-wrap: anywhere;
   }
   .where {
     font-size: 12px;
-    color: #6b7487;
+    color: var(--kd-text-muted);
   }
   .limit-line {
     font-size: 12px;
-    color: #a05a00;
-    border-top: 1px dashed #d9a35b;
+    color: var(--sl-color-warning-700);
+    border-top: 1px dashed var(--sl-color-warning-400);
     padding-top: 4px;
     margin-top: 4px;
   }
   .empty {
     text-align: center;
-    color: #4a5466;
+    color: var(--kd-text-muted);
     margin-top: 60px;
   }
   .hint {
     font-size: 13px;
-    color: #8a93a5;
+    color: var(--kd-text-subtle);
   }
   .error {
-    color: #b00020;
+    color: var(--kd-danger);
     margin-bottom: 10px;
   }
   @keyframes spin {

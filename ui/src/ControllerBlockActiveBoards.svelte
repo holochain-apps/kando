@@ -53,7 +53,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background-color: #fff;
+  background-color: var(--kd-surface);
   height: 100vh;
   position: relative;
 }
@@ -92,7 +92,7 @@
 }
 
 .background-overlay {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.87) 0%, rgba(148, 179, 205, 0.78) 100%);
+  background: var(--kd-board-bg);
   position: absolute;
   z-index: 2;
   width: 100%;
@@ -128,9 +128,9 @@
   padding-top: 100px;
 }
 .loader {
-  border: 8px solid #f3f3f3;
+  border: 8px solid var(--kd-surface-sunken);
   border-radius: 50%;
-  border-top: 8px solid #3498db;
+  border-top: 8px solid var(--kd-accent);
   width: 50px;
   height: 50px;
   -webkit-animation: spin 2s linear infinite; /* Safari */

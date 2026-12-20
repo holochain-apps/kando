@@ -330,7 +330,7 @@
       <KDLogoIcon />
     </div>
     <div on:click={() => aboutDialog.open()}>
-      <SvgIcon icon="info" color="#fff"></SvgIcon>
+      <SvgIcon icon="info" color="var(--kd-chrome-text)"></SvgIcon>
     </div>
     {#if boardStates.length > 0}
         <sl-button style="margin-left:10px" size="small" pill on:click={()=>store.setUIprops({showFeedback:!$uiProps.showFeedback})}>All Boards</sl-button>
@@ -352,7 +352,7 @@
     width: 100vw;
     display: flex;
     flex-direction: row;
-    background: linear-gradient(94.53deg, #164b9a 12.76%, #5b47d6 99.41%);
+    background: var(--kd-menu-bg);
     flex: 0 0 auto;
     align-items: flex-start;
     position: relative;
@@ -407,7 +407,7 @@
     align-items: center;
     width: 330px;
     left: 0;
-    background-color: rgba(23, 55, 123, 0.9);
+    background-color: var(--kd-menu-button);
     animation-duration: 0.3s;
     animation-name: slideIn;
     animation-iteration-count: 1;

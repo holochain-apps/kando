@@ -12,7 +12,7 @@
   export let agentPubKey: AgentPubKey
   export let size = 32
   export let namePosition = "row"
-  export let nameColor = "rgba(86, 94, 109, 1.0)"
+  export let nameColor = "var(--kd-text-muted)"
   export let showAvatar = true
   export let showNickname = true
   export let placeholder = false
@@ -37,7 +37,7 @@
 
         {#if showAvatar}
             {#if placeholder && !$profile.value.entry.fields.avatar}
-                <SvgIcon color="#fff" icon=faUser size="" style="margin-left:5px;margin-right:5px"></SvgIcon>
+                <SvgIcon color="var(--kd-chrome-text)" icon=faUser size={`${Math.round(size * 0.6)}px`} style="margin-left:5px;margin-right:5px"></SvgIcon>
             {:else}
             <!-- <div title={nickname}> -->
                 <agent-avatar title={tooltip || nickname} disable-tooltip={true} disable-copy={true} size={size} agent-pub-key="{agentPubKeyB64}"></agent-avatar>

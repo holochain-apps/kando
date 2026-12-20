@@ -1,0 +1,129 @@
+/*
+ * KanDo's colors. Every style reads these `--kd-*` tokens, never a color of its own.
+ *
+ * - `:root` holds the light look KanDo had before it followed themes.
+ * - `.sl-theme-dark` holds the dark look, for dark without a Moss theme.
+ * - theme.ts writes the colors of a Moss theme onto the root element, which wins over both.
+ */
+:root {
+  color-scheme: light;
+
+  --kd-surface: #fff;
+  --kd-surface-raised: #fff;
+  --kd-surface-sunken: #f3f3f3;
+  --kd-hover: rgba(35, 32, 74, 0.06);
+  --kd-text: #23204a;
+  --kd-text-muted: rgb(86, 92, 108);
+  --kd-text-subtle: #8a93a5;
+  --kd-border: rgba(35, 32, 74, 0.1);
+  --kd-border-strong: #999;
+  --kd-accent: var(--sl-color-primary-600);
+  --kd-accent-subtle: var(--sl-color-primary-100);
+  --kd-on-accent: #fff;
+  /* Shadows mix this with transparent, each at its own strength. */
+  --kd-shadow: rgb(35, 32, 74);
+  --kd-danger: #df3c1f;
+  --kd-scrollbar: rgba(20, 60, 119, 0.3);
+
+  /* The header. */
+  --kd-chrome: linear-gradient(90.1deg, #143c77 4.43%, #261492 99.36%);
+  --kd-chrome-text: #fff;
+  /* The board menu, and the buttons on it. */
+  --kd-menu-bg: linear-gradient(94.53deg, #164b9a 12.76%, #5b47d6 99.41%);
+  --kd-menu-text: #ccc;
+  --kd-menu-button: rgba(24, 55, 122, 1);
+  /* The hue a Moss theme turns the header and menu toward. Its own blue, for a theme without an accent. */
+  --kd-theme-accent: #2f6fd8;
+  /* Behind the columns of a board. */
+  --kd-board-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.7) 0%, rgba(148, 179, 205, 0.62) 100%);
+  /* How much of a category color a card shows. */
+  --kd-category-mix: 100%;
+}
+
+:root.sl-theme-dark {
+  color-scheme: dark;
+
+  --kd-surface: var(--sl-color-neutral-100);
+  --kd-surface-raised: var(--sl-color-neutral-100);
+  --kd-surface-sunken: var(--sl-color-neutral-50);
+  --kd-hover: var(--sl-color-neutral-200);
+  --kd-text: var(--sl-color-neutral-900);
+  --kd-text-muted: var(--sl-color-neutral-600);
+  --kd-text-subtle: var(--sl-color-neutral-500);
+  --kd-border: var(--sl-color-neutral-200);
+  --kd-border-strong: var(--sl-color-neutral-400);
+  --kd-shadow: #000;
+  --kd-danger: #ff7a66;
+  --kd-scrollbar: var(--sl-color-neutral-300);
+
+  --kd-chrome: linear-gradient(90.1deg, #0e2a54 4.43%, #1b0e66 99.36%);
+  --kd-menu-bg: linear-gradient(94.53deg, #0f3570 12.76%, #3a2d96 99.41%);
+  --kd-menu-text: #aab;
+  --kd-menu-button: rgba(12, 30, 70, 1);
+  --kd-board-bg: var(--sl-color-neutral-0);
+  --kd-category-mix: 35%;
+}
+
+/*
+ * With a Moss theme, the header and the board menu stay KanDo's in shape: a dark
+ * gradient, top to bottom as in Moss, whose hue turns slightly across it, as KanDo's blue turns to
+ * violet. The hue and its strength come from the theme's accent, and the lightness
+ * is KanDo's, so they stay dark enough for white text and stand apart from Moss.
+ * A gray accent gives a gray gradient.
+ */
+:root.kd-themed {
+  --kd-chrome: linear-gradient(180deg,
+    oklch(from var(--kd-theme-accent) 0.36 calc(c * 0.85) h) 4.43%,
+    oklch(from var(--kd-theme-accent) 0.33 calc(c * 0.85) calc(h + 8)) 99.36%);
+  --kd-menu-bg: linear-gradient(180deg,
+    oklch(from var(--kd-theme-accent) 0.47 calc(c * 0.8) h) 12.76%,
+    oklch(from var(--kd-theme-accent) 0.50 calc(c * 0.8) calc(h + 8)) 99.41%);
+  --kd-menu-button: oklch(from var(--kd-theme-accent) 0.32 calc(c * 0.7) h);
+  --kd-menu-text: rgba(255, 255, 255, 0.75);
+  --kd-chrome-text: #fff;
+}
+/*
+ * In dark, a saturated bar clashes with the theme's muted surfaces. The header and
+ * the board menu are the theme's own dark backdrop with a little of the accent in
+ * it, and a thin accent line under the header keeps KanDo recognizable.
+ */
+:root.kd-themed.sl-theme-dark {
+  --kd-chrome-base: var(--kd-theme-app-bg, var(--kd-surface-sunken));
+  --kd-chrome: linear-gradient(180deg,
+    color-mix(in oklab, var(--kd-chrome-base) 84%, var(--kd-theme-accent)) 0%,
+    color-mix(in oklab, var(--kd-chrome-base) 88%, var(--kd-theme-accent)) 100%);
+  --kd-chrome-line: color-mix(in oklab, var(--kd-theme-accent) 70%, transparent);
+  --kd-menu-bg: linear-gradient(180deg,
+    color-mix(in oklab, var(--kd-chrome-base) 86%, var(--kd-theme-accent)) 0%,
+    color-mix(in oklab, var(--kd-chrome-base) 90%, var(--kd-theme-accent)) 100%);
+  --kd-menu-button: color-mix(in oklab, var(--kd-surface) 80%, var(--kd-theme-accent));
+  --kd-menu-text: var(--kd-text-muted);
+  --kd-chrome-text: var(--kd-text);
+}
+
+/*
+ * The Weave elements (pocket button, asset strip) read `--weave-color-*`. Moss sets
+ * those on the root element when its theme has colors, and they win. Without them,
+ * the elements take KanDo's colors, so they are dark when KanDo is dark.
+ */
+:root {
+  --weave-color-surface: var(--kd-surface);
+  --weave-color-surface-raised: var(--kd-surface-raised);
+  --weave-color-surface-sunken: var(--kd-surface-sunken);
+  --weave-color-surface-hover: var(--kd-hover);
+  --weave-color-text: var(--kd-text);
+  --weave-color-text-muted: var(--kd-text-muted);
+  --weave-color-border: var(--kd-border);
+  --weave-color-border-strong: var(--kd-border-strong);
+  --weave-color-accent: var(--kd-accent);
+  --weave-color-danger: var(--kd-danger);
+  --weave-color-text-on-accent: var(--kd-on-accent);
+  --weave-color-button-bg: var(--kd-accent);
+  --weave-color-shadow: color-mix(in srgb, var(--kd-shadow) 15%, transparent);
+}
+
+html,
+body {
+  background-color: var(--kd-surface);
+  color: var(--kd-text);
+}

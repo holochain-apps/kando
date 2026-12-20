@@ -254,7 +254,7 @@
 {/if}
 <style>
   .card-sel {
-    background-color: white;
+    background-color: var(--kd-surface);
     padding-left: 4px;
     padding-right: 4px;
     border: solid 1px gray;
@@ -269,7 +269,7 @@
     border-radius: 5px;
     margin-bottom: 5px;
     border: solid 1px blue;
-    background-color: rgba(0, 0, 255, 0.1);
+    background-color: var(--kd-accent-subtle);
     max-width: 370px;
   }
   .card-header {

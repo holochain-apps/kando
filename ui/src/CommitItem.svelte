@@ -122,7 +122,7 @@
     border-radius: 2px;
     font-size: 80%;
     max-width: 80px;
-    background-color: lightgray;
+    background-color: var(--kd-surface-sunken);
 
   }
   .column-title {
@@ -131,7 +131,7 @@
   .card-item {
     border-radius: 2px;
     margin-bottom: 2px;
-    background-color: white;
+    background-color: var(--kd-surface);
   }
   .commit {
     cursor: pointer;

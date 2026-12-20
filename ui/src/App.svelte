@@ -12,6 +12,10 @@
     type AppWebsocketConnectionOptions,
   } from "@holochain/client";
   import "@shoelace-style/shoelace/dist/themes/light.css";
+  // Applies under the `sl-theme-dark` class, which theme.ts sets when KanDo is drawn dark.
+  import "@shoelace-style/shoelace/dist/themes/dark.css";
+  import "./theme.css";
+  import { applyHints, followSystemScheme } from "./theme";
   import "highlight.js/styles/github.css";
   import {
     WeaveClient,
@@ -90,6 +94,7 @@
       }
       let tokenResp;
       if (!isWeaveContext()) {
+        followSystemScheme(document.documentElement);
         console.log("adminPort is", adminPort);
         if (adminPort) {
           const url = `ws://localhost:${adminPort}`;
@@ -113,6 +118,9 @@
       } else {
         console.log("is Weave context")
         weaveClient = await WeaveClient.connect(appletServices);
+        // KanDo follows the Moss theme, and each change of it, in every view.
+        applyHints(document.documentElement, weaveClient.getUiHints());
+        weaveClient.onUiHintsChange((hints) => applyHints(document.documentElement, hints));
 
         switch (weaveClient.renderInfo.type) {
           case "applet-view":
@@ -386,7 +394,7 @@
     align-items: center;
   }
   create-profile {
-    box-shadow: 0px 10px 10px rgba(0, 0, 0, 0.15);
+    box-shadow: 0px 10px 10px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
   }
   :global(body) {
     min-height: 0;
@@ -402,9 +410,9 @@
     align-items: center;
   }
   :global(.loader) {
-    border: 8px solid #f3f3f3;
+    border: 8px solid var(--kd-surface-sunken);
     border-radius: 50%;
-    border-top: 8px solid #3498db;
+    border-top: 8px solid var(--kd-accent);
     width: 50px;
     height: 50px;
     -webkit-animation: spin 2s linear infinite; /* Safari */
