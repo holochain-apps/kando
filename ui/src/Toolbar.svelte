@@ -5,9 +5,20 @@
   import type { KanDoStore } from "./stores/kando";
   import SvgIcon from "./SvgIcon.svelte";
   import ExternalLink from './ExternalLink.svelte';
+  import { toolId } from "./focusSource";
   
   const { getStore } :any = getContext("store");
   let store: KanDoStore = getStore();
+
+  // In Moss a group's view can read only its own group, so My focus opens the
+  // cross-group view, which reads every group. Outside Moss it shows here.
+  const weave = store.weaveClient;
+  let crossGroupTool: string | undefined;
+  if (weave) toolId(weave).then((id) => (crossGroupTool = id));
+  const openFocus = () => {
+    if (weave && crossGroupTool) weave.openCrossGroupMain(crossGroupTool);
+    else store.setUIprops({ showFocus: !$uiProps.showFocus });
+  };
 
   $: uiProps = store.uiProps
   $: activeHash = store.boardList.activeBoardHash;
@@ -25,6 +36,10 @@
   </div>
   <div class="items"><Search></Search></div>
   <div class="items">
+    <div class="nav-button focus-button" class:on={$uiProps.showFocus} title="My focus: cards assigned to you, or made by you and assigned to no one, in Active and Next columns"
+      on:click={openFocus}>
+      <SvgIcon color="#fff" icon="faBullseye" size=20px />
+    </div>
     <Folk></Folk>
     <ExternalLink href="https://github.com/holochain-apps/kando/issues" title="Report a problem in our GitHub repo">
       <div class="nav-button"><SvgIcon color="#fff" icon="faBug" size=20px /></div>
@@ -67,6 +82,15 @@
     margin-left: 10px;
   }
 
+  .focus-button {
+    display: flex;
+    padding: 8px;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+  .focus-button.on {
+    background-color: rgba(255, 255, 255, 0.25);
+  }
   .items {
     display: flex;
     flex: 0 0 auto;

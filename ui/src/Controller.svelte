@@ -6,6 +6,10 @@
     import type { SynStore } from '@holochain-syn/store';
     import BoardMenu from "./BoardMenu.svelte";
     import FeedbackPane from "./FeedbackPane.svelte";
+    import FocusView from "./FocusView.svelte";
+    import { mossFocusInstances, toolId, type FocusInstance } from "./focusSource";
+    import type { FocusItem } from "./focus";
+    import { hashEqual } from "./utils/util";
 
     export let store: KanDoStore;
     let synStore: SynStore = store.synStore
@@ -30,6 +34,32 @@
   $: bgUrl = DEFAULT_KD_BG_IMG; // FIXME$activeBoard ?   ($activeBoard.state.props && $boardState.props.bgUrl) ? $boardState.props.bgUrl : DEFAULT_KD_BG_IMG
   $: bgImage = `background-image: url("` + bgUrl + `");`;
   let menuVisible = false;
+
+  // The focus view of this group: every network of this KanDo instance.
+  const weave = store.weaveClient;
+  let focusInstances: FocusInstance[] | undefined;
+  let allGroupsTool: string | undefined;
+  if (weave) {
+    mossFocusInstances(weave).then((i) => (focusInstances = i));
+    toolId(weave).then((id) => (allGroupsTool = id));
+  } else {
+    focusInstances = [{ id: "local", name: "KanDo", client: store.client }];
+  }
+  const openAllGroups = () => weave?.openCrossGroupMain(allGroupsTool!);
+  const closeFocus = () => store.setUIprops({ showFocus: false });
+
+  /** Opens a card of the focus view here, switching network first when it is in another one. */
+  async function openFocusItem(item: FocusItem) {
+    let target: KanDoStore = store;
+    if (!hashEqual(item.dnaHash, store.dnaHash)) {
+      const manager = store.managerStore;
+      manager.activate([item.dnaHash, store.client.myPubKey]);
+      target = await manager.activeStore.load();
+    }
+    target.setUIprops({ showFocus: false });
+    await target.setActiveBoard(item.boardHash);
+    target.boardList.setActiveCard(item.cardId);
+  }
 </script>
 
 <div class="flex-scrollable-parent">
@@ -40,7 +70,16 @@
           <Toolbar />
         </div>
         <div class="workspace" style="display:flex">
-          {#if $uiProps.showFeedback}
+          {#if $uiProps.showFocus && focusInstances}
+            <FocusView
+              instances={focusInstances}
+              withBase={!!weave}
+              {weave}
+              onOpen={openFocusItem}
+              onClose={closeFocus}
+              onAllGroups={weave && allGroupsTool ? openAllGroups : undefined}
+            />
+          {:else if $uiProps.showFeedback}
             <FeedbackPane></FeedbackPane>
           {:else if $uiProps.showMenu && $boardCount.status == "complete"}
             {#if $activeBoardHash === undefined}
@@ -58,7 +97,7 @@
             </div>
           {/if}
 
-          {#if $activeBoardHash !== undefined}
+          {#if $activeBoardHash !== undefined && !$uiProps.showFocus}
             <KanDoPane activeBoard={$activeBoard} />
           {/if}
         </div>

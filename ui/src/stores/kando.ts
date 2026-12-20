@@ -75,6 +75,8 @@ export interface UIProps {
     showArchived: {[key: string]: boolean},
     showMenu: boolean,
     showFeedback: boolean,
+    /** Shows the focus view of this group in place of the boards. */
+    showFocus: boolean,
     tips: HoloHashMap<EntryHash,EntryHash>,
     latestComment: {[key: string]: Timestamp}
     notifications: {[key: string]: NotificationType}
@@ -97,6 +99,10 @@ export class KanDoStore {
         public profilesStore: ProfilesStore,
         public dnaHash: DnaHash,
         public roleName: RoleName,
+        /** A store that another view embeds, such as the cross-group focus
+         *  view: it sends no notifications and does not become this window's
+         *  board source for search. */
+        public embedded = false,
     ) {
         this.weaveClient = this.managerStore.weaveClient;
         this.client = this.managerStore.client;
@@ -108,6 +114,7 @@ export class KanDoStore {
             showArchivedBoards: false,
             showMenu: true,
             showFeedback: USING_FEEDBACK,
+            showFocus: false,
             tips: new HoloHashMap,
             latestComment: {},
             notifications: {...DEFAULT_NOTIFICATIONS}
@@ -130,9 +137,10 @@ export class KanDoStore {
                     break;
             }
         }
-        this.boardList = new BoardList(this.profilesStore, this.dnaHash, this.synStore, this.weaveClient, derived(this.uiProps, props=>props.notifications))
+        // The group's own window sends the notifications, so an embedded store's list gets no weave client.
+        this.boardList = new BoardList(this.profilesStore, this.dnaHash, this.synStore, embedded ? undefined : this.weaveClient, derived(this.uiProps, props=>props.notifications))
         // Search and asset info in this window read the base cell's boards from this list
-        if (this.roleName === ROLE_NAME) setMainBoardSource(this.boardList)
+        if (this.roleName === ROLE_NAME && !embedded) setMainBoardSource(this.boardList)
         this.boardList.activeBoard.subscribe((board)=>{
             if (this.unsub) {
                 this.unsub()

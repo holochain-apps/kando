@@ -17,6 +17,19 @@ export interface BoardSource {
   activeBoards(): Promise<ActiveBoard[]>;
   /** The latest state of one board. */
   boardState(documentHash: EntryHash): Promise<BoardState>;
+  /**
+   * Calls `onChange` each time the list of active boards or the state of one
+   * of them changes, for example when a commit's LinkCreated signal moves a
+   * board's tip. Returns the function that stops watching.
+   */
+  watchActive(onChange: () => void): () => void;
+}
+
+/** Calls `onChange` for each complete value of `store`. */
+export function watchComplete(store: AsyncReadable<unknown>, onChange: () => void): () => void {
+  return store.subscribe((v) => {
+    if (v.status === 'complete') onChange();
+  });
 }
 
 const ZOME_NAME = 'syn';
@@ -79,7 +92,9 @@ function ownSource(appletClient: AppClient, roleName: string): BoardSource {
       ),
     ) as AsyncReadable<BoardState>;
   });
+  const all = pipe(activeHashes, (hashes) => sliceAndJoin(states, hashes, { errors: 'filter_out' }));
   return {
+    watchActive: (onChange) => watchComplete(all, onChange),
     async activeBoards() {
       const hashes = await toPromise(activeHashes);
       const found = await toPromise(sliceAndJoin(states, hashes, { errors: 'filter_out' }));

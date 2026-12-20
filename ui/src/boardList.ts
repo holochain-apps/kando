@@ -6,7 +6,7 @@ import type { ProfilesStore } from "@holochain-open-dev/profiles";
 import { cloneDeep } from "lodash";
 import { Board, feedItems, type BoardState, deltaToFeedString, feedItemShouldNotify, MAX_FEED_ITEMS, getDeltaCardData } from "./board";
 import { hashEqual } from "./utils/util";
-import { withCreatedAt, type ActiveBoard } from "./boardSource";
+import { withCreatedAt, watchComplete, type ActiveBoard } from "./boardSource";
 import type { WAL, WeaveClient } from "@theweave/api";
 import { NotificationType, SeenType } from "./stores/kando";
 
@@ -144,6 +144,11 @@ export class BoardList {
         const hashes = await toPromise(this.activeBoardHashes)
         const found = await toPromise(sliceAndJoin(this.boardData2, hashes, {errors: "filter_out"}))
         return withCreatedAt(this.synStore, Array.from(found.entries()).map(([hash, data]) => [hash, data.latestState]))
+    }
+
+    /** See BoardSource.watchActive. */
+    watchActive(onChange: () => void): () => void {
+        return watchComplete(pipe(this.activeBoardHashes, hashes => sliceAndJoin(this.boardData2, hashes, {errors: "filter_out"})), onChange)
     }
 
     /** The latest state of one board, from the boards this list keeps loaded. */

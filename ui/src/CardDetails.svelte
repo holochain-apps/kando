@@ -38,6 +38,9 @@
 
   export let cardId:Uuid
   export let showControls = true
+  /** Shown inside another view's scrolling list, such as the focus view: the
+   *  card takes its own height, and the comment input stays in the flow. */
+  export let inline = false
 
   export const updateLatestComment = () => {
     const card =  $state.cards.find(c=>c.id == cardId)
@@ -290,7 +293,7 @@
   <AttachmentsDialog activeBoard={$activeBoard} bind:this={attachmentsDialog}></AttachmentsDialog>
 {/if}
 
-<div class='card-editor'>
+<div class='card-editor' class:inline>
   <div class={`card-wrapper ${showControls ? "card-wrapper-drawer" : "card-wrapper-standalone"}`}>
     <div class="card-elements">
       
@@ -594,6 +597,18 @@
 
   .card-wrapper-standalone {
     height:  100vh;
+  }
+  .card-editor.inline .card-wrapper {
+    height: auto;
+    overflow: visible;
+  }
+  .card-editor.inline .comments.card-section-standalone {
+    padding-bottom: 0;
+  }
+  .card-editor.inline .add-comment {
+    position: static;
+    margin: 0 -20px;
+    width: auto;
   }
 
   .card-wrapper::-webkit-scrollbar {

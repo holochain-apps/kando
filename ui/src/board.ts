@@ -7,6 +7,7 @@ import { cloneDeep } from "lodash";
 import type { WALUrl } from "./utils/util";
 import { NotificationType } from "./stores/kando";
 import { isWeaveContext } from "@theweave/api";
+import type { ColumnStatus } from "./columnStatus";
 
 /** The id type used throughout the board state: a uuid string, as returned by
  *  `uuidv1()`. Until the 0.7 upgrade the code wrote the *value* `uuidv1` in
@@ -78,6 +79,8 @@ export const UngroupedName = "Archived"
 export const UngroupedId = "_"
 export class Group {
       id: Uuid
+      /** What the column means for focus. Unset: a default from its place, see columnStatus.ts. */
+      declare status?: ColumnStatus
       constructor(public name: string) {
           this.id =  uuidv1()
       }
@@ -992,10 +995,21 @@ export type BoardStateData = {
   state: BoardState,
 }
   
+/**
+ * When set, a board commits this many milliseconds after its last change,
+ * instead of on syn's slower commit strategy. Asset views set it: other views
+ * of the person, such as the cross-group focus view, are in other origins
+ * that syn's window coordination cannot reach, and they see a change only
+ * once it is committed.
+ */
+let promptCommitMs: number | undefined = undefined
+export const commitPromptly = (ms: number | undefined) => { promptCommitMs = ms }
+
 export class Board {
   public session: SessionStore<BoardState,BoardEphemeralState> | undefined
   public hashB64: EntryHashB64
   public myAgentKeyB64: AgentPubKeyB64
+  private commitTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
     public document: DocumentStore<BoardState, BoardEphemeralState>, 
@@ -1078,6 +1092,13 @@ export class Board {
           }
         }
       })
+      if (promptCommitMs !== undefined) {
+        if (this.commitTimer) clearTimeout(this.commitTimer)
+        this.commitTimer = setTimeout(() => {
+          this.commitTimer = undefined
+          this.session?.commitChanges().catch((e) => console.warn("Prompt commit failed", e))
+        }, promptCommitMs)
+      }
   }
 
   sessionParticipants() {

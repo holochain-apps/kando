@@ -12,6 +12,7 @@
     import { cloneDeep } from "lodash";
     import type { KanDoStore } from './stores/kando';
     import { encodeHashToBase64, type EntryHash } from '@holochain/client';
+    import { COLUMN_STATUSES, STATUS_LABELS, defaultStatus, isColumnStatus } from './columnStatus';
 
     const { getStore } :any = getContext('store');
 
@@ -87,6 +88,12 @@
       groups.push(new Group(`column ${groups.length+1}`))
       groups = groups
     }
+    /** "" means the default for the column's place. The field is deleted, not set to undefined: Automerge refuses undefined. */
+    const setGroupStatus = (index: number, value: string) => {
+      if (isColumnStatus(value)) groups[index].status = value
+      else delete groups[index].status
+      groups = groups
+    }
     const deleteGroup = (index) => () => {
       groups.splice(index, 1)
       groups = groups
@@ -143,6 +150,14 @@
         <div class="group">
           <div class="grip" ><SvgIcon icon=faGripVertical size=12px/></div>
           <sl-input class='textarea' value={groups[index].name} on:input={e=>groups[index].name = e.target.value}></sl-input>
+          <select class="status" title="What this column means for each person's focus view"
+            value={groups[index].status ?? ""}
+            on:change={e=>setGroupStatus(index, e.currentTarget.value)}>
+            <option value="">Auto: {STATUS_LABELS[defaultStatus(index, groups.length)]}</option>
+            {#each COLUMN_STATUSES as st}
+              <option value={st}>{STATUS_LABELS[st]}</option>
+            {/each}
+          </select>
           <sl-button size="small"  on:click={deleteGroup(index)}>
           <SvgIcon icon=faTrash size=12px/>
           </sl-button>
@@ -339,6 +354,19 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+  }
+  .group sl-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .group .status {
+    flex: 0 0 auto;
+    margin: 0 6px;
+    height: 32px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+    font-size: 13px;
   }
   .label-def, .category-def {
     display: flex;
