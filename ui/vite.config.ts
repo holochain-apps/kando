@@ -3,27 +3,12 @@ import { defineConfig } from 'vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { version, dnaVersion } from './package.json';  // Import version from package.json
 import wasm from 'vite-plugin-wasm';
-import { fileURLToPath } from 'node:url';
-
-// <wal-strip> and <wal-to-pocket> from a local Moss branch (worktree ../../moss-wal-strip,
-// branch wal-strip), until a released @theweave/elements has them. As in talking-stickies.
-const MOSS_ELEMENTS = '../../moss-wal-strip/libs/elements/dist/elements/';
-const mossElement = (file: string) => fileURLToPath(new URL(MOSS_ELEMENTS + file, import.meta.url));
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [svelte(), wasm()],
   resolve: {
-    alias: {
-      '@theweave/elements/dist/elements/wal-strip.js': mossElement('wal-strip.js'),
-      '@theweave/elements/dist/elements/wal-to-pocket.js': mossElement('wal-to-pocket.js'),
-    },
     dedupe: [
-      '@theweave/api',
-      '@shoelace-style/shoelace',
-      '@lit/context',
-      '@lit/localize',
-      'tslib',
       '@holochain-open-dev/elements',
       '@holochain-open-dev/profiles',
       '@holochain-open-dev/stores',
@@ -51,9 +36,6 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 1420,
     strictPort: true,
-    fs: {
-      allow: ['..', '../../moss-wal-strip'],
-    },
     hmr: {
       protocol: "ws",
       host: internalIpV4Sync(),
