@@ -8,6 +8,30 @@ on:
     branches: [ main, develop, main-0.6, main-0.7 ]
 
 jobs:
+  # The UI on its own: type check, unit tests and a production build. No Nix needed.
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The install scripts fetch Holochain and Moss binaries, which the UI does not use.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Type check
+        run: npm run check -w ui
+
+      - name: Unit tests
+        run: npm test -w ui
+
+      - name: Build
+        run: npm run build -w ui
+
   testbuild:
     runs-on: ubuntu-latest
     steps:
