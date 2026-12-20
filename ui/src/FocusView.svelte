@@ -111,7 +111,7 @@
   $: boardsByGroup = instances.map((i) => ({ instance: i, boards: boards.filter((b) => b.groupId === i.id) }));
 
   // Moss marks the groups that this view shows in its sidebar.
-  $: reportShown(weave, instances, shownGroupIds(instances.map((i) => i.id), $hidden));
+  $: reportShown(weave, instances, shownGroupIds(instances.map((i) => i.id), $hidden, boards));
 
   function onFilter(e: CustomEvent) {
     const value: string = e.detail.item.value;

@@ -130,5 +130,14 @@ describe('filter and order', () => {
   it('reports all groups to Moss until one is hidden', () => {
     expect(shownGroupIds(['g1', 'g2'], { groups: [], boards: ['x'] })).toBeUndefined();
     expect(shownGroupIds(['g1', 'g2'], { groups: ['g2'], boards: [] })).toEqual(['g1']);
+    const boards = [
+      { key: 'a', name: 'A', groupId: 'g1' },
+      { key: 'b', name: 'B', groupId: 'g1' },
+      { key: 'c', name: 'C', groupId: 'g2' },
+    ];
+    // Every board of g1 unticked: g1 is not shown.
+    expect(shownGroupIds(['g1', 'g2', 'g3'], { groups: [], boards: ['a', 'b'] }, boards)).toEqual(['g2', 'g3']);
+    // One board of g1 still shown, and g3 has no boards: all shown.
+    expect(shownGroupIds(['g1', 'g2', 'g3'], { groups: [], boards: ['a'] }, boards)).toBeUndefined();
   });
 });

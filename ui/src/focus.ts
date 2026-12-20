@@ -162,9 +162,15 @@ export function moveItem(all: FocusItem[], order: string[], shown: FocusItem[], 
 
 /**
  * The groups to report to Moss as shown: undefined when none is hidden, which
- * Moss takes as all.
+ * Moss takes as all. A group is hidden when it is unticked, or when it has
+ * boards and every one of them is unticked.
  */
-export function shownGroupIds(groupIds: string[], hidden: Hidden): string[] | undefined {
-  if (!groupIds.some((id) => hidden.groups.includes(id))) return undefined;
-  return groupIds.filter((id) => !hidden.groups.includes(id));
+export function shownGroupIds(groupIds: string[], hidden: Hidden, boards: FocusBoardRef[] = []): string[] | undefined {
+  const isHidden = (id: string) => {
+    if (hidden.groups.includes(id)) return true;
+    const own = boards.filter((b) => b.groupId === id);
+    return own.length > 0 && own.every((b) => hidden.boards.includes(b.key));
+  };
+  if (!groupIds.some(isHidden)) return undefined;
+  return groupIds.filter((id) => !isHidden(id));
 }
