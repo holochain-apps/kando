@@ -138,6 +138,6 @@
     padding: 4px;
     margin: 4px;
     border-radius: 5px;
-    background-color: lightblue;
+    background-color: var(--kd-accent-subtle);
   }
 </style>

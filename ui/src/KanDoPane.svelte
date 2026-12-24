@@ -1640,7 +1640,6 @@
 
   .add-icon {
     font-size: 24px;
-    opacity: 0.6;
     font-weight: bold;
     margin-right: 5px;
   }
@@ -1665,7 +1664,6 @@
 
   .card-description {
     font-size: 14px;
-    opacity: 0.8;
     line-height: 18px;
     padding-top: 3px;
     -webkit-line-clamp: 3;

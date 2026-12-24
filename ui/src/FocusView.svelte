@@ -418,7 +418,7 @@
   }
   .count {
     font-weight: normal;
-    color: var(--kd-text-subtle);
+    color: var(--kd-text-muted);
     margin-left: 4px;
   }
   ol {
@@ -438,7 +438,7 @@
     border-top: 2px solid transparent;
   }
   .item.over {
-    opacity: 0.55;
+    opacity: 0.7;
   }
   .item.dragging {
     opacity: 0.3;
@@ -483,7 +483,7 @@
     align-items: center;
     padding: 0 6px;
     cursor: grab;
-    color: var(--kd-text-subtle);
+    color: var(--kd-text-muted);
   }
   .bar {
     width: 4px;
@@ -526,7 +526,7 @@
   }
   .hint {
     font-size: 13px;
-    color: var(--kd-text-subtle);
+    color: var(--kd-text-muted);
   }
   .error {
     color: var(--kd-danger);

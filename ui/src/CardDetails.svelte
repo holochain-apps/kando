@@ -689,7 +689,7 @@
   }
 
   .comments .card-label {
-    opacity: .5;
+    color: var(--kd-text);
     padding-bottom: 15px;
   }
 
@@ -846,7 +846,7 @@
 
   .comment-time {
     font-size: 12px;
-    opacity: .5;
+    opacity: .7;
     min-width: 100px;
     text-align: right;
     position: relative;
