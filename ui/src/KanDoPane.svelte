@@ -50,7 +50,8 @@
   import '@holochain-syn/core/dist/elements/session-participants.js'
 
   onMount(async () => {
-    onVisible(columnNameElem, () => {
+    // The view of one column has no input for a new column.
+    if (columnNameElem) onVisible(columnNameElem, () => {
       columnNameElem.focus();
       columnNameElem.select();
     });
