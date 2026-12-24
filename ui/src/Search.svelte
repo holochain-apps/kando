@@ -50,7 +50,7 @@
                 state.cards.forEach((c)=>{
                     if (c.props.title.toLocaleLowerCase().includes(searchText)
                     || c.props.description.toLocaleLowerCase().includes(searchText)
-                    || Object.values(c.comments).find(c=>c.text.includes(searchText))
+                    || Object.values(c.comments).find(c=>c.text.toLocaleLowerCase().includes(searchText))
 
                     ) {
                         fc.push({
