@@ -50,7 +50,7 @@
                 state.cards.forEach((c)=>{
                     if (c.props.title.toLocaleLowerCase().includes(searchText)
                     || c.props.description.toLocaleLowerCase().includes(searchText)
-                    || Object.values(c.comments).find(c=>c.text.includes(searchText))
+                    || Object.values(c.comments).find(c=>c.text.toLocaleLowerCase().includes(searchText))
 
                     ) {
                         fc.push({
@@ -87,7 +87,7 @@
         on:sl-input={(e)=>doSearch(e.target.value)}
         on:sl-focus={(e)=>doSearch(e.target.value)}
     >
-    <span slot="prefix"style="margin-left:10px;"><SvgIcon color="#fff" size="16px" icon=faSearch/></span>
+    <span slot="prefix"style="margin-left:10px;"><SvgIcon color="var(--kd-chrome-text)" size="16px" icon=faSearch/></span>
     </sl-input>
     {#if showSearchResults && (foundBoards.length>0 || foundCards.length>0)}
     <sl-menu class="search-results"
@@ -143,15 +143,15 @@
 .search-results {
     position: absolute;
     z-index: 10;
-    box-shadow: 0px 0px 20px rgba(0, 0, 0, .15);
+    box-shadow: 0px 0px 20px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
 }
 sl-input::part(base) {
-    color: #fff;
-    background-color: rgb(10 17 76);
-    border: 1px solid rgba(71, 76, 154, 1.0);
+    color: var(--kd-chrome-text);
+    background-color: color-mix(in srgb, black 35%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kd-chrome-text) 30%, transparent);
 }
 
 sl-input::part(input) {
-    color: #fff;
+    color: var(--kd-chrome-text);
 }
 </style>

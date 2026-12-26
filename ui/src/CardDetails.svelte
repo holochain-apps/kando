@@ -17,9 +17,10 @@
   import SvgIcon from "./SvgIcon.svelte";
   import ClickEdit from './ClickEdit.svelte';
   import ChecklistEditor from './ChecklistEditor.svelte';
-  import AttachmentsList from './AttachmentsList.svelte';
-  import AttachmentsDialog from "./AttachmentsDialog.svelte"
-  import type { WAL } from '@theweave/api';
+  import { weaveUrlFromWal, weaveUrlToWAL, type WAL } from '@theweave/api';
+  import '@theweave/elements/dist/elements/wal-strip.js';
+  import '@theweave/elements/dist/elements/wal-to-pocket.js';
+  import { setProps } from './utils/util';
 
   
   const { getStore } :any = getContext("store");
@@ -38,6 +39,9 @@
 
   export let cardId:Uuid
   export let showControls = true
+  /** Shown inside another view's scrolling list, such as the focus view: the
+   *  card takes its own height, and the comment input stays in the flow. */
+  export let inline = false
 
   export const updateLatestComment = () => {
     const card =  $state.cards.find(c=>c.id == cardId)
@@ -273,24 +277,16 @@
 
   let editDescriptionElement
 
-  let attachmentsDialog : AttachmentsDialog
-
-  const removeAttachment = (idx: number) => {
-    props.attachments.splice(idx,1)
+  /** The card's assets, as the wal-strip changed them. */
+  const setLinks = (wals: WAL[]) => {
+    props.attachments = wals.map((w) => weaveUrlFromWal(w))
     handleSave(props)
   }
 
-  const walToPocket = () => {
-    const attachment: WAL = { hrl: [store.dnaHash, $activeBoard.hash], context: cardId }
-    store.weaveClient?.assets.assetToPocket(attachment)
-  }
+  $: cardWal = { hrl: [store.dnaHash, $activeBoard.hash], context: cardId } as WAL
 </script>
 
-{#if store.weaveClient}
-  <AttachmentsDialog activeBoard={$activeBoard} bind:this={attachmentsDialog}></AttachmentsDialog>
-{/if}
-
-<div class='card-editor'>
+<div class='card-editor' class:inline>
   <div class={`card-wrapper ${showControls ? "card-wrapper-drawer" : "card-wrapper-standalone"}`}>
     <div class="card-elements">
       
@@ -319,9 +315,8 @@
           <div class="card-controls">
             
             {#if store.weaveClient}
-              <div class="details-button pocket-button" title="Add this card to pocket" on:click={()=>walToPocket()}>
-                <SvgIcon icon=addToPocket size="25px"/>
-              </div>
+              <wal-to-pocket class="pocket-button" use:setProps={{ weaveClient: store.weaveClient, wal: cardWal }}
+                size="small" label="Add card to Pocket"></wal-to-pocket>
             {/if}
             {#if handleDelete}
               <div class="details-button delete-button" title="Delete this card" on:click={()=>handleDelete(cardId)}>
@@ -441,16 +436,10 @@
     </div>
     {/if}
     {#if store.weaveClient}
-      <div style="display:flex; flex-wrap:wrap; align-items: center; margin-bottom:10px;">
-        <div style="margin-left:10px; margin-right:10px;">
-          <button title="Manage Card Attachments" class="attachment-button" on:click={()=>attachmentsDialog.open(card)} >          
-            <SvgIcon icon="link" size="16px"/>
-          </button>
-        </div>
-        {#if props.attachments}
-          <AttachmentsList attachments={props.attachments}
-            on:remove-attachment={(e)=>removeAttachment(e.detail)}/>
-        {/if}
+      <div class="card-links">
+        <wal-strip use:setProps={{ weaveClient: store.weaveClient, wals: (props.attachments ?? []).map(weaveUrlToWAL) }}
+          editable wide size="small" place="card"
+          on:wals-change={(e) => setLinks(e.detail.wals)}></wal-strip>
       </div>
     {/if}
 
@@ -564,12 +553,12 @@
 
   }
   .category-selected {
-    border: solid 2px rgba(35, 32, 74, .5);
+    border: solid 2px color-mix(in srgb, var(--kd-text) 50%, transparent);
   }
   .add-comment {
     position: absolute;
     padding: 20px;
-    background-color: rgba(223, 232, 240, 1.0);
+    background-color: var(--kd-surface-sunken);
     bottom: 0px;
     margin-left: -20px;
     width: 100%;
@@ -579,7 +568,7 @@
     display: flex;
     flex-basis: 100%;
     font-style: normal;
-    color: rgba(35, 32, 74, 1.0);
+    color: var(--kd-text);
     justify-content: space-between;
     flex-direction: column;
   }
@@ -595,6 +584,21 @@
   .card-wrapper-standalone {
     height:  100vh;
   }
+  .card-links {
+    margin: 0 10px 10px;
+  }
+  .card-editor.inline .card-wrapper {
+    height: auto;
+    overflow: visible;
+  }
+  .card-editor.inline .comments.card-section-standalone {
+    padding-bottom: 0;
+  }
+  .card-editor.inline .add-comment {
+    position: static;
+    margin: 0 -20px;
+    width: auto;
+  }
 
   .card-wrapper::-webkit-scrollbar {
     width: 5px;
@@ -604,7 +608,7 @@
   .card-wrapper::-webkit-scrollbar-thumb {
       height: 5px;
       border-radius: 5px;
-      background: rgba(20,60,119,.3);
+      background: var(--kd-scrollbar);
       opacity: 1;
   }
   .card-elements {
@@ -636,7 +640,7 @@
 
   .category-button:active {
     transform: scale(1.1);
-    box-shadow: 0px 5px 5px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 5px 5px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .card-title {
@@ -672,7 +676,7 @@
   .comments {
     margin-top: 5px;
     padding-top: 5px;
-    background: linear-gradient(180deg, rgba(102, 138, 174, 0.1) 0%, rgba(189, 209, 230, 0) 100%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--kd-scrollbar) 30%, transparent) 0%, transparent 100%);
  
   }
 
@@ -685,20 +689,20 @@
   }
 
   .comments .card-label {
-    opacity: .5;
+    color: var(--kd-text);
     padding-bottom: 15px;
   }
 
   .comment-count {
     min-width: 20px;
-    background-color: rgba(35, 32, 75, 1);
+    background-color: var(--kd-text);
     height: 20px;
     font-size: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     border-radius: 20px;
-    color: #fff;
+    color: var(--kd-surface);
   }
   
   .comment {
@@ -706,10 +710,10 @@
     flex-direction: column;
     padding-bottom: 15px;
     margin-bottom: 10px;
-    box-shadow: 0px 4px 4px rgba(35, 32, 74, 0.15);
-    background-color: #fff;
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
+    background-color: var(--kd-surface);
     line-height: 16px;
-    color: #23204A;
+    color: var(--kd-text);
     border-radius: 5px;
     display: flex;
     flex-direction: column;
@@ -746,7 +750,7 @@
 
   .details-button:active {
     transform: scale(1.1);
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .delete-button, .archive-button, .pocket-button {
@@ -766,29 +770,48 @@
     display: flex;
   }
 
+  /* The pocket element's button, styled like the card's other buttons. */
+  .card-controls wal-to-pocket {
+    margin-left: 10px;
+    --wal-to-pocket-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
+    /* As big as the other buttons, with the icon filling more of it: its drawing has margins. */
+    --size: 30px;
+    --icon-scale: 0.8;
+    transform: scale(1);
+    transition: all .25s ease;
+  }
+  .card-controls wal-to-pocket:hover {
+    transform: scale(1.25);
+  }
+  .card-controls wal-to-pocket::part(button) {
+    border-radius: 5px;
+    border: 1px solid var(--kd-border);
+    background: var(--kd-surface);
+  }
+
   .card-controls .details-button {
     margin-left: 10px;
-    background: #FFFFFF;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     border-radius: 5px;
   }
 
   .card-section {
-    border-top: 1px dashed rgba(35, 32, 75, .1);
+    border-top: 1px dashed var(--kd-border);
     padding: 20px;
     width: 100%;
   }
 
   .detail-label {
-    color: rgba(35, 32, 75, .5);
+    color: color-mix(in srgb, var(--kd-text) 50%, transparent);
     padding-bottom: 10px;
   }
 
   .details-button:hover {
-    background-color: rgb(240, 249, 2244);
-    border: solid 1px rgb(149, 219, 252);
-    color:  rgb(3, 105, 161);
+    background-color: var(--kd-accent-subtle);
+    border: solid 1px var(--kd-accent);
+    color: var(--kd-accent);
   }
   
   .comment-text {
@@ -823,7 +846,7 @@
 
   .comment-time {
     font-size: 12px;
-    opacity: .5;
+    opacity: .7;
     min-width: 100px;
     text-align: right;
     position: relative;

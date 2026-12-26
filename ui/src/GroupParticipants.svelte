@@ -137,7 +137,7 @@
       }
 
       h4 {
-        color: #fff;
+        color: var(--kd-menu-text);
         font-size: 12px;
         font-weight: normal;
         opacity: .6;
@@ -169,16 +169,16 @@
         margin: 5px;
         transition: all .25s ease;
         border: 1px solid;
-        background: linear-gradient(180deg, rgba(255, 255, 255, 1) 0%, rgb(200 221 237) 100%);
+        background: linear-gradient(180deg, var(--kd-surface) 0%, color-mix(in srgb, var(--kd-surface) 78%, var(--kd-accent)) 100%);
         position: relative;
         display: flex;
         align-items: center;
-        box-shadow: 0px 4px 8px rgba(35, 32, 74, 0.8);
+        box-shadow: 0px 4px 8px color-mix(in srgb, var(--kd-shadow) 80%, transparent);
       }
 
       .boards {
         position: absolute;
-        background-color: #fff;
+        background-color: var(--kd-surface);
         top: 55px;
         left: 0;
         padding: 5px 10px 10px 10px;

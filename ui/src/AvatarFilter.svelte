@@ -41,7 +41,7 @@
     class:active={selected.length > 0}
     title="Filter by assigned"
   >
-    <SvgIcon icon="faUserGroup" size="18px" color={selected.length > 0 ? "white" : ""} />
+    <SvgIcon icon="faUserGroup" size="18px" color={selected.length > 0 ? "var(--kd-on-accent)" : ""} />
   </div>
   <sl-menu on:sl-select={handleSelect}>
     <sl-menu-item
@@ -81,10 +81,10 @@
     width: 36px;
     height: 36px;
     margin-left: 10px;
-    background: #FFFFFF;
-    border: 1px solid rgba(35, 32, 74, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
     border-radius: 5px;
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     cursor: pointer;
     transition: all .25s ease;
   }
@@ -92,8 +92,8 @@
     transform: scale(1.1);
   }
   .trigger.active {
-    background-color: rgba(32, 32, 137, 1.0);
-    color: white;
+    background-color: var(--kd-accent);
+    color: var(--kd-on-accent);
   }
   .item {
     display: flex;

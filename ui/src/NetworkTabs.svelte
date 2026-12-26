@@ -26,7 +26,7 @@
 </script>
 
 <div class="tabs-scroll">
-  {#each clones as clone}
+  {#each clones.length > 1 ? clones : [] as clone}
     <button
       class="tab"
       class:active={isActive(clone)}
@@ -41,13 +41,11 @@
 <style>
   .tabs-scroll {
     display: flex;
-    gap: 0;
     overflow-x: auto;
     scrollbar-width: none;
     align-items: stretch;
     align-self: stretch;
-    margin-top: -1px;
-    margin-left: 10px;
+    gap: 4px;
     flex: 1;
     min-width: 0;
   }
@@ -59,10 +57,9 @@
   .tab {
     background: transparent;
     border: 1px solid transparent;
-    border-top: 1px solid transparent;
-    border-radius: 0 0 6px 6px;
-    color: rgba(255, 255, 255, 0.5);
-    padding: 0 10px;
+    border-radius: 6px;
+    color: color-mix(in srgb, var(--kd-chrome-text) 50%, transparent);
+    padding: 4px 10px;
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;
@@ -73,15 +70,14 @@
   }
 
   .tab:hover {
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.08);
+    color: color-mix(in srgb, var(--kd-chrome-text) 80%, transparent);
+    background: color-mix(in srgb, var(--kd-chrome-text) 8%, transparent);
   }
 
   .tab.active {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.25);
-    border-top: 1px solid rgba(23, 55, 123, .9);
-    color: #fff;
+    background: color-mix(in srgb, var(--kd-chrome-text) 10%, transparent);
+    border-color: color-mix(in srgb, var(--kd-chrome-text) 25%, transparent);
+    color: var(--kd-chrome-text);
     font-weight: 600;
   }
 </style>

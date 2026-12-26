@@ -51,3 +51,18 @@ export const getMyDna = async (role:string, client: AppClient) : Promise<DnaHash
 } 
 
 export const isTauriContext = () => (window as any).__TAURI_INTERNALS__ !== undefined;
+
+/** A Svelte action that sets properties on an element. Svelte 3 lowercases the names of
+ *  attributes it sets on custom elements, so camel-case properties such as `weaveClient`
+ *  must be set this way. */
+export function setProps(node: HTMLElement, props: Record<string, unknown>) {
+  Object.assign(node, props)
+  return { update(next: Record<string, unknown>) { Object.assign(node, next) } }
+}
+
+/** A Svelte action that moves an element to the end of the page, out of any stacking context of its parents,
+ *  so a dialog inside a panel with a z-index can cover the header and the footer. */
+export function portal(node: HTMLElement) {
+  document.body.appendChild(node)
+  return { destroy() { node.remove() } }
+}

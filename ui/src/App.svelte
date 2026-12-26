@@ -12,6 +12,10 @@
     type AppWebsocketConnectionOptions,
   } from "@holochain/client";
   import "@shoelace-style/shoelace/dist/themes/light.css";
+  // Applies under the `sl-theme-dark` class, which theme.ts sets when KanDo is drawn dark.
+  import "@shoelace-style/shoelace/dist/themes/dark.css";
+  import "./theme.css";
+  import { applyHints, followSystemScheme } from "./theme";
   import "highlight.js/styles/github.css";
   import {
     WeaveClient,
@@ -31,6 +35,14 @@
   import { get } from "svelte/store";
   import NetworkOnboarding from "./NetworkOnboarding.svelte";
   import { saveDefaultProfile } from "./utils/defaultProfile";
+  import { hashEqual } from "./utils/util";
+  import FocusView from "./FocusView.svelte";
+  import { commitPromptly } from "./board";
+
+  /** How long an asset view waits after a change before it commits. */
+  const PROMPT_COMMIT_MS = 1000;
+  import { mossFocusInstances, type FocusInstance } from "./focusSource";
+  import type { FocusItem } from "./focus";
 
   const appId = import.meta.env.VITE_APP_ID
     ? import.meta.env.VITE_APP_ID
@@ -55,6 +67,7 @@
     Hrl,
     CreateBoard,
     BlockActiveBoards,
+    CrossGroup,
   }
 
   let renderType = RenderType.App;
@@ -62,6 +75,8 @@
   let mainViewWal: WAL | undefined;
 
   let initializationError
+  /** In the cross-group view: the KanDo instance of every group. */
+  let focusInstances: FocusInstance[] = [];
 
   initialize();
 
@@ -79,6 +94,7 @@
       }
       let tokenResp;
       if (!isWeaveContext()) {
+        followSystemScheme(document.documentElement);
         console.log("adminPort is", adminPort);
         if (adminPort) {
           const url = `ws://localhost:${adminPort}`;
@@ -102,6 +118,9 @@
       } else {
         console.log("is Weave context")
         weaveClient = await WeaveClient.connect(appletServices);
+        // KanDo follows the Moss theme, and each change of it, in every view.
+        applyHints(document.documentElement, weaveClient.getUiHints());
+        weaveClient.onUiHintsChange((hints) => applyHints(document.documentElement, hints));
 
         switch (weaveClient.renderInfo.type) {
           case "applet-view":
@@ -133,6 +152,8 @@
                           ) {
                             case "document":
                               renderType = RenderType.Hrl;
+                              // Changes here must reach the person's other views soon.
+                              commitPromptly(PROMPT_COMMIT_MS);
                               wal = weaveClient.renderInfo.view.wal;
                               break;
                             default:
@@ -170,14 +191,17 @@
             }
             break;
           case "cross-group-view":
-            switch (this.weaveClient.renderInfo.view.type) {
-              case "main":
-              // here comes your rendering logic for the cross-applet main view
-              //break;
-              default:
-                throw new Error("Unknown cross-group-view render type.");
+            if (weaveClient.renderInfo.view.type !== "main") {
+              throw new Error("Unknown cross-group-view render type.");
             }
-            break;
+            // The focus view of every group. It reads each group's boards
+            // itself, so it needs no clone manager or profile.
+            renderType = RenderType.CrossGroup;
+            // Cards edited here must reach the groups' own views soon.
+            commitPromptly(PROMPT_COMMIT_MS);
+            focusInstances = await mossFocusInstances(weaveClient);
+            connected = true;
+            return;
           default:
             throw new Error("Unknown render view type");
         }
@@ -203,8 +227,18 @@
       // If we were opened into the main view with a board WAL (e.g. via the
       // board-name link in a column asset), navigate to that board.
       if (mainViewWal) {
-        const activeStore = get(kandoCloneManagerStore.activeStore);
-        activeStore?.boardList.setActiveBoard(mainViewWal.hrl[1]);
+        let activeStore = get(kandoCloneManagerStore.activeStore);
+        // The board can be in another network than the one last open: switch to it first.
+        if (activeStore && !hashEqual(activeStore.dnaHash, mainViewWal.hrl[0])) {
+          const cell = (await kandoCloneManagerStore.list()).find((c) => hashEqual(c.cellId[0], mainViewWal.hrl[0]));
+          if (cell) {
+            kandoCloneManagerStore.activate(cell.cellId);
+            activeStore = await kandoCloneManagerStore.activeStore.load();
+          }
+        }
+        await activeStore?.setActiveBoard(mainViewWal.hrl[1]);
+        const target = parseContext(mainViewWal.context);
+        if (target.kind === "card") activeStore?.boardList.setActiveCard(target.id);
       }
       appPhase = 'ready';
       connected = true;
@@ -213,6 +247,12 @@
       initializationError = e
     }
   }
+
+  /** Opens a card of the focus view on its board, in its group's own view. */
+  const openFocusItem = (item: FocusItem) => {
+    const appletHash = focusInstances.find((i) => i.id === item.groupId)?.appletHash;
+    return appletHash ? weaveClient.openAppletMain(appletHash, item.wal) : weaveClient.openAsset(item.wal);
+  };
 
   setContext("cloneManagerStore", {
     getStore: () => kandoCloneManagerStore,
@@ -236,7 +276,11 @@
 </script>
 
 <svelte:head></svelte:head>
-{#if connected}
+{#if connected && renderType == RenderType.CrossGroup}
+  <div class="cross-group">
+    <FocusView instances={focusInstances} weave={weaveClient} onOpen={openFocusItem} inlineEdit={true} />
+  </div>
+{:else if connected}
   {#if appPhase === 'onboarding'}
     <NetworkOnboarding
       cloneManagerStore={kandoCloneManagerStore}
@@ -314,6 +358,10 @@
 {/if}
 
 <style>
+  .cross-group {
+    height: 100vh;
+    display: flex;
+  }
   .init-error {
     display:flex;
     flex-direction: column;
@@ -346,7 +394,7 @@
     align-items: center;
   }
   create-profile {
-    box-shadow: 0px 10px 10px rgba(0, 0, 0, 0.15);
+    box-shadow: 0px 10px 10px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
   }
   :global(body) {
     min-height: 0;
@@ -362,9 +410,9 @@
     align-items: center;
   }
   :global(.loader) {
-    border: 8px solid #f3f3f3;
+    border: 8px solid var(--kd-surface-sunken);
     border-radius: 50%;
-    border-top: 8px solid #3498db;
+    border-top: 8px solid var(--kd-accent);
     width: 50px;
     height: 50px;
     -webkit-animation: spin 2s linear infinite; /* Safari */

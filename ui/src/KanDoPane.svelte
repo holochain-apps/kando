@@ -34,8 +34,14 @@
   import { exportBoard } from "./export";
   import { Marked, Renderer } from "@ts-stack/markdown";
   import hljs from "highlight.js";
-  import AttachmentsList from "./AttachmentsList.svelte";
-  import AttachmentsDialog from "./AttachmentsDialog.svelte";
+  import { weaveUrlFromWal, weaveUrlToWAL } from "@theweave/api";
+  import "@theweave/elements/dist/elements/wal-strip.js";
+  import "@theweave/elements/dist/elements/wal-to-pocket.js";
+  import { setProps } from "./utils/util";
+  import "@shoelace-style/shoelace/dist/components/menu-label/menu-label.js";
+  import "@shoelace-style/shoelace/dist/components/divider/divider.js";
+  import { loadBoardMode, saveBoardMode } from "./notificationSettings";
+  import type { BoardMode } from "./notifications";
   import type { isWeaveContext, WAL } from "@theweave/api";
   import { columnContext } from "./walContext";
   import DisableForOs from "./DisableForOs.svelte";
@@ -44,7 +50,8 @@
   import '@holochain-syn/core/dist/elements/session-participants.js'
 
   onMount(async () => {
-    onVisible(columnNameElem, () => {
+    // The view of one column has no input for a new column.
+    if (columnNameElem) onVisible(columnNameElem, () => {
       columnNameElem.focus();
       columnNameElem.select();
     });
@@ -493,9 +500,10 @@
   const cardColor = (props) => {
     if (props && props.category) {
       const def = $state.categoryDefs.find((c) => c.type == props.category);
-      if (def) return def.color;
+      // In dark, a pale category color is mixed into the surface, so that light text stays readable on it.
+      if (def) return `color-mix(in srgb, ${def.color} var(--kd-category-mix), var(--kd-surface))`;
     }
-    return "white";
+    return "var(--kd-surface)";
   };
 
   const checkedChecklistItems = (checklists: Checklists): number => {
@@ -532,29 +540,32 @@
     return true;
   };
 
-  let attachmentsDialog: AttachmentsDialog;
-
-  const removeAttachment = (props: BoardProps, idx: number) => {
-    let newProps = cloneDeep(props);
-    newProps.attachments.splice(idx, 1);
+  /** The board's assets, as the wal-strip changed them. */
+  const setBoardLinks = (props: BoardProps, wals: WAL[]) => {
+    const newProps = cloneDeep(props);
+    newProps.attachments = wals.map((w) => weaveUrlFromWal(w));
     activeBoard.requestChanges([{ type: "set-props", props: newProps }]);
   };
 
-  const walToPocket = () => {
-    const attachment: WAL = {
-      hrl: [store.dnaHash, activeBoard.hash],
-      context: "",
-    };
-    store.weaveClient?.assets.assetToPocket(attachment);
-  };
+  $: boardWal = { hrl: [store.dnaHash, activeBoard.hash], context: "" } as WAL;
 
-  const columnToPocket = (columnId: Uuid) => {
-    const attachment: WAL = {
-      hrl: [store.dnaHash, activeBoard.hash],
-      context: columnContext(columnId),
-    };
-    store.weaveClient?.assets.assetToPocket(attachment);
+  /** How this board notifies on this device, from the board's menu. */
+  let boardModeVersion = 0;
+  const modeOf = (boardB64: string, _version: number) => loadBoardMode(localStorage, boardB64);
+  $: boardMode = modeOf(activeBoard.hashB64, boardModeVersion);
+  const setBoardMode = (mode: BoardMode) => {
+    saveBoardMode(localStorage, activeBoard.hashB64, mode);
+    boardModeVersion += 1;
   };
+  const BOARD_MODES: Array<[BoardMode, string]> = [
+    ["normal", "As in settings"],
+    ["mine", "Only my cards"],
+    ["muted", "Muted"],
+  ];
+  const columnWal = (columnId: Uuid): WAL => ({
+    hrl: [store.dnaHash, activeBoard.hash],
+    context: columnContext(columnId),
+  });
 
   // Open the whole board (used by the board-name link in the single-column
   // asset view). We open the applet's main view in the group context (passing
@@ -593,7 +604,7 @@
 </script>
 
 <div class="background">
-  <div class="background-overlay"></div>
+  <div class="background-overlay" class:over-image={!!$state.props.bgUrl}></div>
   <div
     class="background-image"
     style={$state.props.bgUrl
@@ -676,6 +687,14 @@
                 size="14px"
               /> <span>Archive</span>
             </sl-menu-item>
+            {#if store.weaveClient}
+              <sl-divider></sl-divider>
+              <sl-menu-label>Notifications</sl-menu-label>
+              {#each BOARD_MODES as [mode, label]}
+                <sl-menu-item type="checkbox" checked={boardMode === mode} on:click={() => setBoardMode(mode)}>{label}</sl-menu-item>
+              {/each}
+              <sl-divider></sl-divider>
+            {/if}
             <sl-menu-item on:click={leaveBoard} class="leave-board">
               <SvgIcon
                 icon="faArrowTurnDown"
@@ -687,40 +706,17 @@
         </sl-dropdown>
 
         {#if store.weaveClient}
-          <AttachmentsDialog {activeBoard} bind:this={attachmentsDialog}
-          ></AttachmentsDialog>
-          {#if $state.boundTo.length > 0}
-            <div style="margin-left:10px;display:flex; align-items: center">
-              <span style="margin-right: 5px;">Bound To:</span>
-              <AttachmentsList
-                allowDelete={false}
-                attachments={$state.boundTo}
-              />
-            </div>
-          {/if}
-          <div style="margin-left:10px; margin-top:2px;display:flex">
-            <button
-              title="Add Board to Pocket"
-              class="attachment-button"
-              style="margin-right:10px"
-              on:click={() => walToPocket()}
-            >
-              <SvgIcon icon="addToPocket" size="20px" />
-            </button>
-            <button
-              title="Manage Board Attachments"
-              class="attachment-button"
-              style="margin-right:10px"
-              on:click={() => attachmentsDialog.open(undefined)}
-            >
-              <SvgIcon icon="link" size="20px" />
-            </button>
-            {#if $state.props.attachments}
-              <AttachmentsList
-                attachments={$state.props.attachments}
-                allowDelete={false}
-              />
-            {/if}
+          <div class="board-links">
+            <wal-to-pocket use:setProps={{ weaveClient: store.weaveClient, wal: boardWal }}
+              size="small" label="Add board to Pocket"></wal-to-pocket>
+            <wal-strip use:setProps={{
+                weaveClient: store.weaveClient,
+                wals: ($state.props.attachments ?? []).map(weaveUrlToWAL),
+                boundTo: ($state.boundTo ?? []).map(weaveUrlToWAL),
+                maxVisible: 3,
+              }}
+              editable place="board" add-at="start"
+              on:wals-change={(e) => setBoardLinks($state.props, e.detail.wals)}></wal-strip>
           </div>
         {/if}
       {/if}
@@ -741,7 +737,7 @@
         height="24"
         viewBox="0 0 24 24"
         stroke-width="2"
-        stroke="#09244B"
+        stroke="currentColor"
         fill="none"
         stroke-linecap="round"
         stroke-linejoin="round"
@@ -813,14 +809,14 @@
                 </path>
                 <path
                   d="M12,2 C12.5523,2 13,2.44772 13,3 L13,8.12602 C14.7252,8.57006 16,10.1362 16,12 C16,13.8638 14.7252,15.4299 13,15.874 L13,21 C13,21.5523 12.5523,22 12,22 C11.4477,22 11,21.5523 11,21 L11,15.874 C9.27477,15.4299 8,13.8638 8,12 C8,10.1362 9.27477,8.57006 11,8.12602 L11,3 C11,2.44772 11.4477,2 12,2 Z M12,14 C13.1046,14 14,13.1046 14,12 C14,10.8954 13.1046,10 12,10 C10.8954,10 10,10.8954 10,12 C10,13.1046 10.8954,14 12,14 Z"
-                  fill={$sessionStatus.code == "ok" ? "#09244B" : $sessionStatus.code == "error" ? "#df3c1f" : "#cccccc"}
+                  fill={$sessionStatus.code == "ok" ? "var(--kd-text)" : $sessionStatus.code == "error" ? "var(--kd-danger)" : "var(--kd-text-subtle)"}
                 >
                 </path>
               </g>
             </g>
           </g>
         </svg>
-        <span style="color: #df3c1f;">
+        <span style="color: var(--kd-danger);">
           {$sessionStatus.code == "error" ? `error syncing` : ""}
         </span>
       </span>
@@ -950,13 +946,8 @@
                 {/if}
               </div>
               {#if store.weaveClient && columnId !== UngroupedId}
-                <button
-                  title="Add Column to Pocket"
-                  class="attachment-button"
-                  on:click={() => columnToPocket(columnId)}
-                >
-                  <SvgIcon icon="addToPocket" size="16px" />
-                </button>
+                <wal-to-pocket use:setProps={{ weaveClient: store.weaveClient, wal: columnWal(columnId) }}
+                  size="small" label="Add column to Pocket"></wal-to-pocket>
               {/if}
             </div>
             {/if}
@@ -1084,7 +1075,7 @@
                           {#if checklists && Object.keys(checklists).length > 0}
                             <div class="checklist-count">
                               <SvgIcon
-                                color="rgba(86, 94, 109, 1.0)"
+                                color="var(--kd-text-muted)"
                                 size="11px"
                                 icon="faCheck"
                               />
@@ -1096,7 +1087,7 @@
                           {#if store.weaveClient && props.attachments.length > 0}
                             <div class="attachments-count">
                               <SvgIcon
-                                color="rgba(86, 94, 109, 1.0)"
+                                color="var(--kd-text-muted)"
                                 size="11px"
                                 icon="link"
                               />
@@ -1197,19 +1188,18 @@
     height: 100%;
   }
 
+  /* A board's own background image shows through. */
+  .background-overlay.over-image {
+    opacity: 0.8;
+  }
   .background-overlay {
-    background: linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.87) 0%,
-      rgba(148, 179, 205, 0.78) 100%
-    );
+    background: var(--kd-board-bg);
     position: absolute;
     z-index: 2;
     width: 100%;
     height: 100%;
     top: 0;
     left: 0;
-    opacity: 0.8;
   }
 
   .background-image {
@@ -1234,12 +1224,12 @@
     max-height: calc(100vh - 50px);
   }
   .top-bar {
-    box-shadow: 0px 10px 15px rgba(0, 0, 0, 0.1);
+    box-shadow: 0px 10px 15px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     display: flex;
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    background-color: #fff;
+    background-color: var(--kd-surface);
     padding-left: 10px;
     padding-right: 10px;
     border-radius: 0;
@@ -1248,7 +1238,7 @@
     top: 0;
     left: 0;
     z-index: 999;
-    color: white;
+    color: var(--kd-text);
   }
   .left-items {
     display: flex;
@@ -1266,8 +1256,8 @@
     font-size: 14px;
     font-weight: bold;
     border-radius: 5px;
-    color: rgba(86, 92, 108, 1);
-    border: 1px solid rgba(35, 32, 74, 0.1);
+    color: var(--kd-text-muted);
+    border: 1px solid var(--kd-border);
     padding: 5px 10px;
     margin-right: 10px;
   }
@@ -1319,7 +1309,7 @@
     width: auto;
     font-size: 18px;
     font-weight: bold;
-    color: rgba(86, 92, 108, 1);
+    color: var(--kd-text-muted);
   }
 
   .board-button.settings::part(label) {
@@ -1341,9 +1331,9 @@
   .board-button {
     width: 30px;
     height: 30px;
-    background: #ffffff;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     border-radius: 5px;
     padding: 5px 10px;
     display: flex;
@@ -1358,7 +1348,7 @@
   }
 
   .board-button:active {
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     transform: scale(1.1);
   }
 
@@ -1379,7 +1369,7 @@
   }
   .card-edit .board-button:active {
     padding: 5px 10px;
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .filter-by {
@@ -1391,7 +1381,7 @@
   }
 
   .board-link {
-    color: #3498db;
+    color: var(--kd-accent);
     cursor: pointer;
     text-decoration: underline;
   }
@@ -1406,11 +1396,7 @@
     width: 100%;
     height: 20px;
     bottom: 10px;
-    background: linear-gradient(
-      180deg,
-      rgba(189, 209, 230, 0) 0%,
-      rgba(102, 138, 174, 0.81) 100%
-    );
+    background: linear-gradient(180deg, transparent 0%, var(--kd-scrollbar) 100%);
     opacity: 0.4;
   }
 
@@ -1441,8 +1427,8 @@
     position: sticky;
     z-index: 0;
     top: 0;
-    background-color: #fff;
-    box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.15);
+    background-color: var(--kd-surface);
+    box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     z-index: 150;
     transition: all 0.25s ease;
   }
@@ -1474,7 +1460,7 @@
 
   .new-column-button:active {
     transform: sclae(1.1);
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
   }
 
   .new-column-button::part(base) {
@@ -1487,7 +1473,7 @@
   }
   .column-title:hover,
   .add-column:hover {
-    box-shadow: 0px 4px 15px rgba(35, 32, 74, 0.3);
+    box-shadow: 0px 4px 15px color-mix(in srgb, var(--kd-shadow) 30%, transparent);
     padding: 15px;
     margin: 0 -5px;
     opacity: 1;
@@ -1504,7 +1490,7 @@
   }
 
   .column-footer {
-    border-top: 1px solid #999;
+    border-top: 1px solid var(--kd-border-strong);
     padding: 0 5px;
     min-height: 38px;
   }
@@ -1574,7 +1560,7 @@
   .cards::-webkit-scrollbar-thumb {
     height: 5px;
     border-radius: 5px;
-    background: rgba(20, 60, 119, 0.3);
+    background: var(--kd-scrollbar);
     opacity: 1;
   }
 
@@ -1585,28 +1571,28 @@
 
   .board::-webkit-scrollbar-thumb {
     border-radius: 0 0 0 0;
-    background: rgba(20, 60, 119, 0.7);
+    background: var(--kd-scrollbar);
     /* background: linear-gradient(180deg, rgba(20, 60, 119, 0) 0%, rgba(20,60,119,.6) 100%); */
   }
 
   .glowing {
     outline: none;
-    border-color: #9ecaed;
-    box-shadow: 0 0 10px #9ecaed !important;
+    border-color: var(--kd-accent);
+    box-shadow: 0 0 10px var(--kd-accent) !important;
   }
   .tilted {
     transform: rotate(3deg);
-    box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.5) !important;
+    box-shadow: 4px 4px 10px color-mix(in srgb, var(--kd-shadow) 50%, transparent) !important;
   }
 
   .card,
   .add-card {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin: 0px 10px 10px 10px;
-    box-shadow: 0px 4px 4px rgba(35, 32, 74, 0.15);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     font-size: 12px;
     line-height: 16px;
-    color: #23204a;
+    color: var(--kd-text);
     border-radius: 5px;
     display: flex;
     flex-direction: column;
@@ -1623,7 +1609,7 @@
   .card:hover,
   .add-card:hover {
     cursor: pointer;
-    box-shadow: 0px 8px 10px rgba(35, 32, 74, 0.25);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-shadow) 25%, transparent);
     padding: 20px;
     margin: -5px 0px -5px 0px;
     position: relative;
@@ -1636,7 +1622,7 @@
 
   .card:active,
   .add-card:active {
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     padding: 15px;
     margin: 0px 5px 0px 5px;
   }
@@ -1654,7 +1640,6 @@
 
   .add-icon {
     font-size: 24px;
-    opacity: 0.6;
     font-weight: bold;
     margin-right: 5px;
   }
@@ -1679,7 +1664,6 @@
 
   .card-description {
     font-size: 14px;
-    opacity: 0.8;
     line-height: 18px;
     padding-top: 3px;
     -webkit-line-clamp: 3;
@@ -1717,6 +1701,13 @@
   .comment-count {
     margin-right: 10px;
   }
+  .board-links {
+    margin-left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
   .attachments-count {
     margin-left: 10px;
   }
@@ -1734,8 +1725,8 @@
     justify-content: center;
     border-radius: 5px;
     margin-right: 10px;
-    border: 1px solid rgba(235, 235, 238, 1);
-    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--kd-border);
+    background-color: color-mix(in srgb, var(--kd-surface) 80%, transparent);
   }
 
   :global(.attachment-button) {
@@ -1743,8 +1734,8 @@
     height: 30px;
     padding: 4px;
     border-radius: 50%;
-    border: 1px solid rgba(235, 235, 238, 1);
-    background-color: rgba(255, 255, 255, 0.8);
+    border: 1px solid var(--kd-border);
+    background-color: color-mix(in srgb, var(--kd-surface) 80%, transparent);
   }
   :global(.attachment-button:hover) {
     transform: scale(1.25);
@@ -1753,13 +1744,13 @@
     display: none !important;
   }
   .right-pane {
-    border: solid 2px black;
+    border: solid 2px var(--kd-text);
     border-radius: 5px;
     position: absolute;
     top: 30px;
     right: 10px;
     z-index: 10;
-    background-color: rgba(255, 255, 255, 0.9);
+    background-color: color-mix(in srgb, var(--kd-surface) 90%, transparent);
     display: flex;
     flex-direction: column;
     overflow-y: auto;

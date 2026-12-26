@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "ui",
-    "tests"
+    "tests",
+    "e2e"
   ],
   "scripts": {
     "start": "npm run start:electron",
@@ -25,6 +26,7 @@
     "launch:moss": "concurrently \"npm start -w ui\" \"sleep 1 && npm run weave -- --agent-idx 1 --dev-config we_dev/config.ts\" \"sleep 20 && npm run weave -- --agent-idx 2 --sync-time 45000 --dev-config we_dev/config.ts\"",
     "launch:moss-1": "concurrently \"npm start -w ui\" \"sleep 1 && npm run weave -- --agent-idx 1 --dev-config we_dev/config.ts\"",
     "test": "npm run build:zomes && hc app pack workdir --recursive && npm t -w tests",
+    "test:e2e": "npm run build:happ && npm t -w e2e",
     "package": "rm -rf ui/dist ui/dist.zip && npm run build:happ && npm run package -w ui && hc web-app pack workdir --recursive && npm run weave-hash",
     "build:happ": "npm run build:zomes && hc app pack workdir --recursive",
     "build:zomes": "CARGO_TARGET_DIR=target RUSTFLAGS='--cfg getrandom_backend=\"custom\"' cargo build --release --target wasm32-unknown-unknown",
@@ -42,7 +44,7 @@
   "devDependencies": {
     "@holochain/hc-spin": "^0.700.2",
     "@tauri-apps/cli": "^2.0.0-beta.22",
-    "@theweave/cli": "^0.16.0-rc.14",
+    "@theweave/cli": "^0.16.0-rc.17",
     "bestzip": "^2.2.0",
     "concurrently": "^8.2.2",
     "concurrently-repeat": "^0.0.1",

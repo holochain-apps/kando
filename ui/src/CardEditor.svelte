@@ -266,7 +266,7 @@ let labelSelect
     display: flex;
     flex-basis: 100%;
     font-style: normal;
-  color: rgba(35, 32, 74, 1.0);
+  color: var(--kd-text);
     justify-content: space-between;
     flex-direction: column;
   }

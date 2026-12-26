@@ -31,7 +31,7 @@
 </sl-dialog>
 <style>
     .about {
-        background-color: white;
+        background-color: var(--kd-surface);
     }
     .about p {
 

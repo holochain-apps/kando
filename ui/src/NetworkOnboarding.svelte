@@ -188,7 +188,7 @@
     background: #3a3a5a;
     border-color: #6a6a9a;
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+    box-shadow: 0 8px 20px color-mix(in srgb, var(--kd-shadow) 40%, transparent);
   }
 
   .choice-card h3 {

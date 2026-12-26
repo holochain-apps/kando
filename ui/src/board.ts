@@ -5,8 +5,8 @@ import { type AgentPubKey, type EntryHash, type EntryHashB64, encodeHashToBase64
 import { BoardType } from "./boardList";
 import { cloneDeep } from "lodash";
 import type { WALUrl } from "./utils/util";
-import { NotificationType } from "./stores/kando";
 import { isWeaveContext } from "@theweave/api";
+import type { ColumnStatus } from "./columnStatus";
 
 /** The id type used throughout the board state: a uuid string, as returned by
  *  `uuidv1()`. Until the 0.7 upgrade the code wrote the *value* `uuidv1` in
@@ -78,6 +78,8 @@ export const UngroupedName = "Archived"
 export const UngroupedId = "_"
 export class Group {
       id: Uuid
+      /** What the column means for focus. Unset: a default from its place, see columnStatus.ts. */
+      declare status?: ColumnStatus
       constructor(public name: string) {
           this.id =  uuidv1()
       }
@@ -472,72 +474,6 @@ export interface BoardState {
 
   }
 
-  export const feedItemShouldNotify = (me: AgentPubKeyB64, state: BoardState, feedItem: FeedItem, notifications:{[key: string]: NotificationType}): NotificationType => {
-    const delta = feedItem.content.delta
-    const context = feedItem.content.context
-    let feedText = ""
-    switch (delta.type) {
-      case "create": 
-        return notifications['addBoard']
-      case "set-status": 
-      case "set-state":
-      case "set-name":
-      case "set-props":
-      case "add-group":
-      case "set-groups":
-      case "set-group-order":
-      case "set-label-defs":
-      case "set-category-defs":
-        return notifications['updateBoard']
-      case "add-card":
-        return notifications['addCard']
-      case "update-card-group":{
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['moveMy']
-            else
-              return notifications['moveAny']
-          }
-        }
-        break;
-      case "add-card-checklist": 
-      case "update-card-checklist":
-      case "add-checklist-item":
-      case "delete-checklist-item":
-      case "set-checklist-item-state":
-      case "convert-checklist-item":
-      case "delete-card-checklist":
-      case "update-card-props": {
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['updateMy']
-            else
-              return notifications['updateAny']
-          }
-        }
-        break;
-      case "set-card-agents":
-        if (delta.agents.includes(me))
-          return notifications['assignedMe']
-        else
-          return notifications['assignedAny']
-        break;
-      case "update-card-comment":{
-        const card = _getCardFromDelta(state, delta.id)
-        if (card) {
-            if (card.creator == me || card.props.agents.includes(me))
-              return notifications['commentMy']
-            else
-              return notifications['commentAny']
-          }
-        }
-        break;
-    }
-    return NotificationType.None
-  }
-
   export const deltaToFeedString = (state: BoardState, content: FeedContent):string => {
     const delta = content.delta
     const context = content.context
@@ -839,9 +775,13 @@ export interface BoardState {
         case "update-card-group":{
           const [card,i] = _getCard(state, delta.id)
           if (card) {
+            // The column the card leaves, so notifications can tell a change of status from a
+            // move between two columns of the same status. Left out when not found: Automerge
+            // refuses undefined.
+            const from = Object.keys(state.grouping ?? {}).find(g => state.grouping[g].includes(delta.id))
             _removeCardFromGroups(state, delta.id)
             _addCardToGroup(state, delta.group, delta.id, delta.index < 0 ? 0 : delta.index)
-            feedContext = {card: card.props.title}
+            feedContext = from !== undefined ? {card: card.props.title, from} : {card: card.props.title}
           }}
           break;
         case "update-card-props":
@@ -854,8 +794,10 @@ export interface BoardState {
         case "set-card-agents": {
           const [card,i] = _getCard(state, delta.id)
           if (card) {
+            // The assignees before, so notifications can tell who was added and who removed.
+            const before = Array.from(card.props.agents ?? [])
             state.cards[i].props.agents = delta.agents;
-            feedContext = {card: card.props.title}
+            feedContext = {card: card.props.title, before}
           }
           }
           break;
@@ -992,10 +934,21 @@ export type BoardStateData = {
   state: BoardState,
 }
   
+/**
+ * When set, a board commits this many milliseconds after its last change,
+ * instead of on syn's slower commit strategy. Asset views set it: other views
+ * of the person, such as the cross-group focus view, are in other origins
+ * that syn's window coordination cannot reach, and they see a change only
+ * once it is committed.
+ */
+let promptCommitMs: number | undefined = undefined
+export const commitPromptly = (ms: number | undefined) => { promptCommitMs = ms }
+
 export class Board {
   public session: SessionStore<BoardState,BoardEphemeralState> | undefined
   public hashB64: EntryHashB64
   public myAgentKeyB64: AgentPubKeyB64
+  private commitTimer: ReturnType<typeof setTimeout> | undefined
 
   constructor(
     public document: DocumentStore<BoardState, BoardEphemeralState>, 
@@ -1078,6 +1031,13 @@ export class Board {
           }
         }
       })
+      if (promptCommitMs !== undefined) {
+        if (this.commitTimer) clearTimeout(this.commitTimer)
+        this.commitTimer = setTimeout(() => {
+          this.commitTimer = undefined
+          this.session?.commitChanges().catch((e) => console.warn("Prompt commit failed", e))
+        }, promptCommitMs)
+      }
   }
 
   sessionParticipants() {

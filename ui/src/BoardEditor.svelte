@@ -12,6 +12,7 @@
     import { cloneDeep } from "lodash";
     import type { KanDoStore } from './stores/kando';
     import { encodeHashToBase64, type EntryHash } from '@holochain/client';
+    import { COLUMN_STATUSES, STATUS_LABELS, defaultStatus, isColumnStatus } from './columnStatus';
 
     const { getStore } :any = getContext('store');
 
@@ -87,6 +88,12 @@
       groups.push(new Group(`column ${groups.length+1}`))
       groups = groups
     }
+    /** "" means the default for the column's place. The field is deleted, not set to undefined: Automerge refuses undefined. */
+    const setGroupStatus = (index: number, value: string) => {
+      if (isColumnStatus(value)) groups[index].status = value
+      else delete groups[index].status
+      groups = groups
+    }
     const deleteGroup = (index) => () => {
       groups.splice(index, 1)
       groups = groups
@@ -143,6 +150,14 @@
         <div class="group">
           <div class="grip" ><SvgIcon icon=faGripVertical size=12px/></div>
           <sl-input class='textarea' value={groups[index].name} on:input={e=>groups[index].name = e.target.value}></sl-input>
+          <select class="status" title="What this column means for each person's focus view"
+            value={groups[index].status ?? ""}
+            on:change={e=>setGroupStatus(index, e.currentTarget.value)}>
+            <option value="">Auto: {STATUS_LABELS[defaultStatus(index, groups.length)]}</option>
+            {#each COLUMN_STATUSES as st}
+              <option value={st}>{STATUS_LABELS[st]}</option>
+            {/each}
+          </select>
           <sl-button size="small"  on:click={deleteGroup(index)}>
           <SvgIcon icon=faTrash size=12px/>
           </sl-button>
@@ -312,12 +327,12 @@
   }
 
   .setting {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin-bottom: 15px;
-    box-shadow: 0px 2px 3px rgba(35, 32, 74, 0.15);
+    box-shadow: 0px 2px 3px color-mix(in srgb, var(--kd-shadow) 15%, transparent);
     font-size: 12px;
     line-height: 16px;
-    color: #23204A;
+    color: var(--kd-text);
     border-radius: 5px;
     display:flex;
     flex-direction:column;
@@ -339,6 +354,19 @@
     display: flex;
     flex-direction: row;
     align-items: center;
+  }
+  .group sl-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .group .status {
+    flex: 0 0 auto;
+    margin: 0 6px;
+    height: 32px;
+    border: 1px solid var(--kd-border);
+    border-radius: 4px;
+    background: var(--kd-surface);
+    font-size: 13px;
   }
   .label-def, .category-def {
     display: flex;
@@ -362,7 +390,7 @@
     font-weight: bold;
     font-size: 18px;
     margin-bottom: 10px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
   }
   .unselectable {
     -webkit-touch-callout: none;
@@ -373,13 +401,13 @@
     user-select: none;
   }
   .add-item {
-    background-color: white;
+    background-color: var(--kd-surface);
     margin: 0px 10px 10px 10px;
-    box-shadow: 0px 4px 8px rgba(35, 32, 74, 0.25);
-    border-top: 1px solid #e0e0e0;
+    box-shadow: 0px 4px 8px color-mix(in srgb, var(--kd-shadow) 25%, transparent);
+    border-top: 1px solid var(--kd-border);
     font-size: 16px;
     line-height: 16px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
     border-radius: 5px;
     display:flex;
     flex-direction: row;
@@ -395,13 +423,13 @@
   .add-item span {
     display: block;
     margin-left: 5px;
-    color: rgba(86, 94, 109, 1.0);
+    color: var(--kd-text-muted);
   }
 .modal {
   background-color: var(--light-text-color);
   border: 1px solid var(--border-color);
   border-radius: 4px;
   padding: 1rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 2px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
 }
 </style>

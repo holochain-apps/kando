@@ -45,9 +45,9 @@
   }
   .board-button {
     margin-left: 10px;
-    background: #FFFFFF;
-    border: 1px solid rgba(35, 32, 74, 0.1);
-    box-shadow: 0px 4px 4px rgba(66, 66, 66, 0.1);
+    background: var(--kd-surface);
+    border: 1px solid var(--kd-border);
+    box-shadow: 0px 4px 4px color-mix(in srgb, var(--kd-shadow) 10%, transparent);
     border-radius: 5px;
     transition: all .25s ease;
     transform: scale(1);
@@ -58,12 +58,12 @@
   }
 
   .board-button:active {
-    box-shadow: 0px 8px 10px rgba(53, 39, 211, 0.35);
+    box-shadow: 0px 8px 10px color-mix(in srgb, var(--kd-accent) 35%, transparent);
     transform: scale(1.1);
   }
 
   .selected {
-    background-color: rgba(32, 32, 137, 1.0);
+    background-color: var(--kd-accent);
   }
 </style>
 

@@ -8,6 +8,30 @@ on:
     branches: [ main, develop, main-0.6, main-0.7 ]
 
 jobs:
+  # The UI on its own: type check, unit tests and a production build. No Nix needed.
+  ui:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The install scripts fetch Holochain and Moss binaries, which the UI does not use.
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Type check
+        run: npm run check -w ui
+
+      - name: Unit tests
+        run: npm test -w ui
+
+      - name: Build
+        run: npm run build -w ui
+
   testbuild:
     runs-on: ubuntu-latest
     steps:
@@ -27,3 +51,33 @@ jobs:
         run: |
           nix develop --command bash -c "npm i && npm t"
 
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v2
+
+      - name: Install nix
+        uses: cachix/install-nix-action@v27
+        with:
+          extra_nix_config: |
+            experimental-features = flakes nix-command
+
+      - uses: cachix/cachix-action@v10
+        with:
+          name: holochain-ci
+
+      - name: Install
+        run: |
+          nix develop --command bash -c "npm i"
+          npx playwright install --with-deps chromium
+
+      # The real UI on a real conductor, with a stub of Moss in the page.
+      - name: View tests
+        run: |
+          nix develop --command bash -c "npm run test:e2e"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-results
+          path: e2e/__results__

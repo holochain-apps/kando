@@ -2,8 +2,10 @@
     import { getContext } from "svelte";
     import '@shoelace-style/shoelace/dist/components/dialog/dialog.js';
     import '@shoelace-style/shoelace/dist/components/details/details.js';
+    import '@shoelace-style/shoelace/dist/components/button/button.js';
     import SvgIcon from "./SvgIcon.svelte";
-    import { type KanDoStore, NotificationOptions, NotificationType } from "./stores/kando";
+    import type { KanDoStore } from "./stores/kando";
+    import NotificationSettings from "./NotificationSettings.svelte";
     import {asyncDerived, toPromise} from '@holochain-open-dev/stores'
     import { BoardType } from "./boardList";
     import type { Board, BoardEphemeralState, BoardState } from "./board";
@@ -13,7 +15,7 @@
     import { isWeaveContext } from "@theweave/api";
     import DisableForOs from "./DisableForOs.svelte";
     import { loadDefaultProfile, saveDefaultProfile } from "./utils/defaultProfile";
-    import { isTauriContext } from "./utils/util";
+    import { isTauriContext, portal } from "./utils/util";
 
     const { getStore } :any = getContext('store');
 
@@ -29,6 +31,8 @@
     }
 
     let defaultNickname = "";
+    /** The dialog widens while the grid of custom notification levels is open. */
+    let customOpen = false;
 
     // --- Network server config (tauri only) ---
     type NetworkConfig = { bootstrapUrl: string; relayUrl: string };
@@ -136,34 +140,18 @@
     $: allBoards = store.boardList.allBoards
 </script>
 
-<sl-dialog label="Extras" bind:this={dialog} width={1000} >
-    <div style="display:flex;flex-direction:column">
+<sl-dialog label="Settings" bind:this={dialog} use:portal class:wide={customOpen} style="--sl-z-index-dialog: 2000;">
+    <div class="sections">
         {#if isWeaveContext()}
             <div class="notifications">
-                <h3>Notification Settings</h3>
-                <div class="options">
-                    {#each NotificationOptions as option}
-                        <div class="option">
-                            <div style="margin-right:10px;">{option.name}:</div> 
-                            <sl-select size="small" style="width:100px" id={option.id} 
-                                on:sl-change={(e)=>{{store.setNotifications(e.target.id, e.target.value)}}}
-                                value={$uiProps.notifications[option.id]}
-                                >
-                                <sl-option value={NotificationType.None} >None</sl-option>
-                                <sl-option value={NotificationType.Low}>Low</sl-option>
-                                <sl-option value={NotificationType.Medium}>Medium</sl-option>
-                                <sl-option value={NotificationType.High}>High</sl-option>
-                            </sl-select>
-                        </div>
-                    {/each}
-                </div>
+                <NotificationSettings {store} bind:customOpen />
             </div>
         {/if}
 
         {#if !isWeaveContext()}
             <div class="default-profile">
                 <h3>Default Profile</h3>
-                <p style="font-size:12px;color:#666;margin-top:0;">This profile is auto-applied when you create or join a new network.</p>
+                <p style="font-size:14px;color:var(--kd-text-muted);margin-top:0;">This profile is auto-applied when you create or join a new network.</p>
                 <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
                     <label style="font-weight:bold;font-size:14px;">Nickname:</label>
                     <sl-input
@@ -183,51 +171,43 @@
             </div>
         {/if}
 
-        <DisableForOs os={["android", "ios"]}>
-            <div class="import-export">
-                <h3>Import/Export</h3>
-                {#if importing}
-                    <div class="export-import" title="Import Boards">
-                        <div class="spinning" style="margin:auto"><SvgIcon icon=faSpinner color="#fff"></SvgIcon></div>
-                    </div>
-                {:else}
-                    <div class="export-import" on:click={()=>{fileinput.click();}} title="Import Boards">
-                        <SvgIcon color="#fff" icon=faFileImport size=20px style="margin-left: 15px;"/><span>Import Boards </span>
-                    </div>
-                {/if}
-                {#if exporting}
-                    <div class="export-import" title="Import Boards">
-                        <div class="spinning" style="margin:auto"><SvgIcon icon=faSpinner  color="#fff"></SvgIcon></div>
-                    </div>
-                {:else}
-                    <div class="export-import" on:click={()=>{exportAllBoards()}} title="Export All Boards"><SvgIcon color="#fff" icon=faFileExport size=20px style="margin-left: 15px;"/><span>Export All Boards</span></div>
-                {/if}
+        <div class="section">
+            <h3>Boards</h3>
+            <div class="row">
+                <DisableForOs os={["android", "ios"]}>
+                    <sl-button loading={importing} on:click={()=>fileinput.click()} title="Import boards from a file">
+                        <span slot="prefix"><SvgIcon icon=faFileImport size=16px /></span>Import
+                    </sl-button>
+                    <sl-button loading={exporting} on:click={exportAllBoards} title="Export all boards to a file">
+                        <span slot="prefix"><SvgIcon icon=faFileExport size=16px /></span>Export all
+                    </sl-button>
+                    <input style="display:none" type="file" accept=".json" on:change={(e)=>onFileSelected(e)} bind:this={fileinput} >
+                </DisableForOs>
+            {#if $allBoards.status == "pending"}
+                <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner size=16px></SvgIcon></div>
+            {:else if $allBoards.status == "complete"}
+                <sl-dropdown skidding=15>
+                    <sl-button slot="trigger" caret><span slot="prefix"><SvgIcon icon=faClone size=16px /></span>New board from</sl-button>
+                    <sl-menu>
+                        {#each Array.from($allBoards.value.entries()) as [key,board]}
+                            <sl-menu-item on:click={()=>{
+                                createBoardFrom(board.latestState)
+                            }} >
+                                {board.latestState.name}
+                            </sl-menu-item>
+                        {/each}
+                    </sl-menu>
+                </sl-dropdown>
+            {:else if $allBoards.status == "error"}
+                Error: {$allBoards.error}
+            {/if}
             </div>
-            <input style="display:none" type="file" accept=".json" on:change={(e)=>onFileSelected(e)} bind:this={fileinput} >
-        </DisableForOs>
+        </div>
 
-        {#if $allBoards.status == "pending"}
-            <div class="spinning" style="display:inline-block"> <SvgIcon icon=faSpinner  color="black"></SvgIcon></div>
-        {:else if $allBoards.status == "complete"}
-            <sl-dropdown skidding=15>
-                <sl-button slot="trigger" caret><SvgIcon icon=faClone size=20px style="margin-right: 10px"/><span>New Board From </span></sl-button>
-                <sl-menu>
-                    {#each Array.from($allBoards.value.entries()) as [key,board]}
-                        <sl-menu-item on:click={()=>{
-                            createBoardFrom(board.latestState)
-                        }} >
-                            {board.latestState.name}
-                        </sl-menu-item>
-                    {/each}
-                </sl-menu>
-            </sl-dropdown>
-        {:else if $allBoards.status == "error"}
-            Error: {$allBoards.error}
-        {/if}
 
         {#if isTauriContext()}
             <sl-details summary="Advanced Network Options" class="network-servers">
-                <p style="font-size:12px;color:#666;margin-top:0;">Configure bootstrap and relay servers. Changes require an app restart.</p>
+                <p style="font-size:14px;color:var(--kd-text-muted);margin-top:0;">Configure bootstrap and relay servers. Changes require an app restart.</p>
                 {#if networkConfigLoaded}
                     <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:10px;">
                         <div>
@@ -257,7 +237,7 @@
                         >Reset to Defaults</sl-button>
                     </div>
                 {:else}
-                    <div class="spinning" style="display:inline-block"><SvgIcon icon=faSpinner color="black"></SvgIcon></div>
+                    <div class="spinning" style="display:inline-block"><SvgIcon icon=faSpinner></SvgIcon></div>
                 {/if}
             </sl-details>
         {/if}
@@ -266,57 +246,35 @@
 </sl-dialog>
 
 <style>
-    .default-profile {
-        border-bottom: solid 1px lightgray;
-        margin-bottom: 20px;
-        padding-bottom: 15px;
+    sl-dialog {
+        --width: 620px;
     }
-
-    .network-servers {
-        border-bottom: solid 1px lightgray;
-        margin-bottom: 20px;
-        padding-bottom: 15px;
+    sl-dialog.wide {
+        --width: min(740px, 95vw);
     }
-
-    .import-export {
-        display:flex;
-        flex-direction: column;
+    sl-dialog::part(panel) {
+        transition: width 0.2s ease;
     }
-    
-     .notifications {
-        border-bottom: solid 1px lightgray;
-        margin-bottom:20px;
-     }
-     .options {
-        display:flex;
-        flex-direction: column;
-     }
-     .option {
-        margin-left:10px;
-        margin-bottom: 5px;
-        display:flex;
-        flex-direction: row;
-        align-items: center;
-     }
-     .export-import {
-        box-sizing: border-box;
-        position: relative;
-        width: 100%;
-        height: 50px;
-        background: #243076;
-        border: 1px solid #4A559D;
-        margin-top: 5px;
-        color: #fff;
+    sl-dialog::part(body) {
+        padding-top: 0;
+    }
+    .sections {
         display: flex;
-        align-items: center;
-        border-radius: 5px;
-        cursor: pointer;
+        flex-direction: column;
     }
-
-    .export-import span {
-        color: #fff;
-        display: block;
-        padding: 0 15px;
+    .sections > :global(*:not(:last-child)) {
+        border-bottom: solid 1px var(--kd-border);
+        padding-bottom: 14px;
+        margin-bottom: 14px;
+    }
+    .sections h3 {
+        margin: 0 0 8px;
+        font-size: 18px;
+    }
+    .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
     }
 </style>
-  

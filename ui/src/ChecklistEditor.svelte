@@ -158,7 +158,7 @@
               <span class="convert-item" title="Convert item to card" on:click={(e) => {
                 e.stopPropagation();
                 onConvertItem(list.id, itemIdx)
-              }}><SvgIcon icon=convertCard size=18x style="opacity: .3;  margin-left: 3px; position: relative; top: -.15rem"/></span>
+              }}><SvgIcon icon=convertCard size=18px style="opacity: .3;  margin-left: 3px; position: relative; top: -.15rem"/></span>
             {/if}
             <span class="delete-item" title="Delete item" on:click={(e) => {
               e.stopPropagation();
@@ -268,7 +268,7 @@
     border-radius: 5px;
     padding: 10px;
     font-size: 15px;
-    border: 1px dashed rgba(35, 32, 75, .1);
+    border: 1px dashed var(--kd-border);
   }
 
   .add-checklist {
@@ -287,7 +287,7 @@
   }
 
   .checklist-item:hover {
-    background-color: rgba(241, 245, 247, 1.0);
+    background-color: var(--kd-surface-sunken);
   }
 
   .add-checklist-item {
@@ -298,11 +298,11 @@
 
   .add-checklist-item:hover {
     cursor: pointer;
-    background-color: rgba(241, 245, 247, 1.0);
+    background-color: var(--kd-surface-sunken);
   }
 
   .add-item-icon, .adding-checklist-empty-box {
-    background-color: rgba(212, 212, 216, .40);
+    background-color: var(--kd-hover);
     display: inline-flex;
     width: 16px;
     align-items: center;

@@ -13,7 +13,7 @@
 <style>
 
   sl-dialog::part(panel) {
-      background: #FFFFFF;
+      background: var(--kd-surface);
       border: 2px solid rgb(166 115 55 / 26%);
       border-bottom: 2px solid rgb(84 54 19 / 50%);
       border-top: 2px solid rgb(166 115 55 / 5%);
